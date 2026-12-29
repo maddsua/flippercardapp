@@ -69,6 +69,8 @@ func createOrResetRootUser(ctx context.Context, tx *TxWrapper, params *RootUserI
 		return fmt.Errorf("sqlc.GetUserByName: %v", err)
 	} else if params.PasswordReset && params.Password != "" {
 		return resetRootUserPassword(ctx, tx, user.ID, hashedPassword, displayPassword)
+	} else if !user.Permissions.Permissions.Admin {
+		return resetRootUserPermissions(ctx, tx, user.ID)
 	}
 
 	return nil
@@ -112,10 +114,33 @@ func resetRootUserPassword(ctx context.Context, tx *TxWrapper, userID uuid.UUID,
 		return fmt.Errorf("sqlc.SetUserPassword: %v", err)
 	}
 
-	slog.Warn("Resetting root user password",
+	slog.Warn("Reset root user password",
 		slog.String("id", user.ID.String()),
 		slog.String("username", user.Name),
 		slog.String("password", displayPassword))
+
+	return nil
+}
+
+func resetRootUserPermissions(ctx context.Context, tx *TxWrapper, userID uuid.UUID) error {
+
+	user, err := tx.SetUserPermissions(ctx, db_gen.SetUserPermissionsParams{
+		ID: userID,
+		Permissions: model.NullUserPermissions{
+			Permissions: model.UserPermissions{
+				Admin: true,
+			},
+			Valid: true,
+		},
+	})
+
+	if err != nil {
+		return fmt.Errorf("sqlc.SetUserPermissions: %v", err)
+	}
+
+	slog.Warn("Reset root user permissions",
+		slog.String("id", user.ID.String()),
+		slog.String("username", user.Name))
 
 	return nil
 }

@@ -9,7 +9,6 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/maddsua/flippercardapp/db/model"
 	"github.com/maddsua/flippercardapp/db/types"
 )
 
@@ -27,42 +26,6 @@ func (q *Queries) GetSession(ctx context.Context, id uuid.UUID) (UserSession, er
 		&i.ExpiresAt,
 		&i.UserID,
 		&i.Secret,
-	)
-	return i, err
-}
-
-const getUserByID = `-- name: GetUserByID :one
-select id, created_at, name, password_hash, permissions from users
-where id = ?1
-`
-
-func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.db.QueryRowContext(ctx, getUserByID, id)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.Name,
-		&i.PasswordHash,
-		&i.Permissions,
-	)
-	return i, err
-}
-
-const getUserByName = `-- name: GetUserByName :one
-select id, created_at, name, password_hash, permissions from users
-where name = ?1
-`
-
-func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) {
-	row := q.db.QueryRowContext(ctx, getUserByName, name)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.Name,
-		&i.PasswordHash,
-		&i.Permissions,
 	)
 	return i, err
 }
@@ -110,49 +73,6 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) (U
 	return i, err
 }
 
-const insertUser = `-- name: InsertUser :one
-insert into users (
-	id,
-	created_at,
-	name,
-	password_hash,
-	permissions
-) values (
-	?1,
-	?2,
-	?3,
-	?4,
-	?5
-) returning id, created_at, name, password_hash, permissions
-`
-
-type InsertUserParams struct {
-	ID           uuid.UUID
-	CreatedAt    types.Time
-	Name         string
-	PasswordHash []byte
-	Permissions  model.NullUserPermissions
-}
-
-func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, insertUser,
-		arg.ID,
-		arg.CreatedAt,
-		arg.Name,
-		arg.PasswordHash,
-		arg.Permissions,
-	)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.Name,
-		&i.PasswordHash,
-		&i.Permissions,
-	)
-	return i, err
-}
-
 const invalidateSession = `-- name: InvalidateSession :exec
 update user_sessions
 set expires_at = 0, secret = null
@@ -185,31 +105,6 @@ func (q *Queries) SetSessionExpirationTime(ctx context.Context, arg SetSessionEx
 		&i.ExpiresAt,
 		&i.UserID,
 		&i.Secret,
-	)
-	return i, err
-}
-
-const setUserPassword = `-- name: SetUserPassword :one
-update users
-	set password_hash = ?1
-where id = ?2
-returning id, created_at, name, password_hash, permissions
-`
-
-type SetUserPasswordParams struct {
-	PasswordHash []byte
-	ID           uuid.UUID
-}
-
-func (q *Queries) SetUserPassword(ctx context.Context, arg SetUserPasswordParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, setUserPassword, arg.PasswordHash, arg.ID)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.Name,
-		&i.PasswordHash,
-		&i.Permissions,
 	)
 	return i, err
 }
