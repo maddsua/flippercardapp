@@ -66,7 +66,11 @@ const signout = async () => {
 		<InlineErrorMessage v-else-if="state.error">
 
 			<template v-slot:title>
-				Unable to check auth status
+				{{ intl(lang, {
+					en: 'Unable to check auth status',
+					de: 'Ihre Authorizierung konnte nicht überprüft werden',
+					uk: 'Не вдалося авторизувати користувача'
+				}) }}
 			</template>
 
 			{{ state.error }}
