@@ -1,3 +1,4 @@
+import { reactive } from "vue";
 import type {
 	AuthState,
 	CardDeck,
@@ -98,14 +99,14 @@ const serializeArrayQueryParams = (target: URLSearchParams, name: string, value:
 
 class CachedAuthState {
 
-	state: AuthState = {};
-
+	readonly value = reactive<AuthState>({});
 	private epoch: number = 0;
 
 	readonly ttl = 900_000; // 900s or 15m
 
 	store = (val: AuthState | null) => {
-		this.state = val || {};
+		this.value.actor = val?.actor || null;
+		this.value.session = val?.session || null;
 		this.epoch = new Date().getTime();
 	};
 
@@ -115,8 +116,7 @@ class CachedAuthState {
 export class ApiClient {
 
 	readonly endpoint: URL;
-
-	private authCache: CachedAuthState;
+	readonly authCache: CachedAuthState;
 
 	constructor(endpoint: string | URL) {
 
@@ -257,7 +257,7 @@ export class ApiClient {
 		whoami: async (opts?: { cached?: boolean }): Promise<Result<AuthState>> => {
 
 			if (opts?.cached && this.authCache.valid()) {
-				return { data: this.authCache.state, error: null };
+				return { data: this.authCache.value, error: null };
 			}
 
 			const result = await this.execJSON<AuthState>('GET', '/auth/whoami');

@@ -4,7 +4,7 @@ import DashboardMenuSection from '../DashboardMenuSection.vue';
 import DashboardAuthWidget from './DashboardAuthWidget.vue';
 import DashboardAppInfo from './DashboardAppInfo.vue';
 import { useLanguage, intl, defaultLang } from '@/intl';
-import { onMounted, reactive, watch } from 'vue';
+import { computed, onMounted, reactive, watch } from 'vue';
 import { useStorage } from '@/storage/storage';
 import { appCanShareData } from '@/share';
 import { pwaInstallPrompt } from '@/app';
@@ -12,14 +12,19 @@ import GenericDropdown from '@/components/App/Inputs/GenericDropdown.vue';
 import DashboardSettingsGroup from './DashboardSettingsGroup.vue';
 import GenericToggle from '@/components/App/Inputs/GenericToggle.vue';
 import GenericButton from '@/components/App/Inputs/GenericButton.vue';
+import { useClient } from '@/api';
+import { useRouter } from 'vue-router';
 
 const store = useStorage();
+const router = useRouter();
+const client = useClient();
 
 const state = reactive({
 	lang: useLanguage(),
 	showNavigation: store.preferences.playMode.showNavigation.load(),
 	disableCardRotation: store.preferences.playMode.disableCardRotation.load(),
 	shareLinksOnly: store.preferences.sharing.linkOnly.load(),
+	userPermissions: client.authCache.value.actor?.permissions || null,
 });
 
 const languageOptions = [
@@ -58,7 +63,15 @@ onMounted(() => {
 	watch(() => state.disableCardRotation, value => store.preferences.playMode.disableCardRotation.store(value));
 	watch(() => state.shareLinksOnly, value => store.preferences.sharing.linkOnly.store(value));
 
+	watch(() => client.authCache.value.actor, value => state.userPermissions = value?.permissions || null);
+
 });
+
+const showAdministrativeSection = computed(() => state.userPermissions?.admin || state.userPermissions?.user_management);
+
+const openUserManagement = () => {
+	router.push('/dashbaord/manage/users');
+};
 
 </script>
 
@@ -155,6 +168,26 @@ onMounted(() => {
 		</template>
 
 		<DashboardAuthWidget />
+
+	</DashboardMenuSection>
+
+	<DashboardMenuSection v-if="showAdministrativeSection">
+
+		<template v-slot:title>
+			{{ intl(state.lang, {
+				en: 'Administrative actions',
+				de: 'Administratives',
+				uk: 'Адміністратор'
+			}) }}
+		</template>
+
+		<GenericButton variant="wide" @click="openUserManagement">
+			{{ intl(state.lang, {
+				en: 'Manage users',
+				de: 'Nutzer Verwalten',
+				uk: 'Керування користувачами',
+			}) }}
+		</GenericButton>
 
 	</DashboardMenuSection>
 
