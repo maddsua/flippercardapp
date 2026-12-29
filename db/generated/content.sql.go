@@ -124,12 +124,12 @@ where (id = ?1 and (
 `
 
 type GetCollectionParams struct {
-	ID            uuid.UUID
-	VisibilitySet interface{}
+	ID               uuid.UUID
+	VisibilityFilter interface{}
 }
 
 func (q *Queries) GetCollection(ctx context.Context, arg GetCollectionParams) (Collection, error) {
-	row := q.db.QueryRowContext(ctx, getCollection, arg.ID, arg.VisibilitySet)
+	row := q.db.QueryRowContext(ctx, getCollection, arg.ID, arg.VisibilityFilter)
 	var i Collection
 	err := row.Scan(
 		&i.ID,
@@ -161,10 +161,10 @@ limit ?4 offset ?3
 `
 
 type GetCollectionBatchParams struct {
-	IdsSet        interface{}
-	VisibilitySet interface{}
-	Offset        int64
-	Limit         int64
+	IDFilter         interface{}
+	VisibilityFilter interface{}
+	Offset           int64
+	Limit            int64
 }
 
 type GetCollectionBatchRow struct {
@@ -181,8 +181,8 @@ type GetCollectionBatchRow struct {
 
 func (q *Queries) GetCollectionBatch(ctx context.Context, arg GetCollectionBatchParams) ([]GetCollectionBatchRow, error) {
 	rows, err := q.db.QueryContext(ctx, getCollectionBatch,
-		arg.IdsSet,
-		arg.VisibilitySet,
+		arg.IDFilter,
+		arg.VisibilityFilter,
 		arg.Offset,
 		arg.Limit,
 	)
@@ -226,9 +226,9 @@ limit ?3 offset ?2
 `
 
 type GetCollectionSearchBatchParams struct {
-	VisibilitySet interface{}
-	Offset        int64
-	Limit         int64
+	VisibilityFilter interface{}
+	Offset           int64
+	Limit            int64
 }
 
 type GetCollectionSearchBatchRow struct {
@@ -237,7 +237,7 @@ type GetCollectionSearchBatchRow struct {
 }
 
 func (q *Queries) GetCollectionSearchBatch(ctx context.Context, arg GetCollectionSearchBatchParams) ([]GetCollectionSearchBatchRow, error) {
-	rows, err := q.db.QueryContext(ctx, getCollectionSearchBatch, arg.VisibilitySet, arg.Offset, arg.Limit)
+	rows, err := q.db.QueryContext(ctx, getCollectionSearchBatch, arg.VisibilityFilter, arg.Offset, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -270,12 +270,12 @@ where (id = ?1 and (
 `
 
 type GetDeckParams struct {
-	ID            uuid.UUID
-	VisibilitySet interface{}
+	ID               uuid.UUID
+	VisibilityFilter interface{}
 }
 
 func (q *Queries) GetDeck(ctx context.Context, arg GetDeckParams) (Deck, error) {
-	row := q.db.QueryRowContext(ctx, getDeck, arg.ID, arg.VisibilitySet)
+	row := q.db.QueryRowContext(ctx, getDeck, arg.ID, arg.VisibilityFilter)
 	var i Deck
 	err := row.Scan(
 		&i.ID,
@@ -399,11 +399,11 @@ limit ?5 offset ?4
 `
 
 type GetDecksBatchParams struct {
-	IdsSet        interface{}
-	CollectionID  uuid.NullUUID
-	VisibilitySet interface{}
-	Offset        int64
-	Limit         int64
+	IDFilter         interface{}
+	CollectionID     uuid.NullUUID
+	VisibilityFilter interface{}
+	Offset           int64
+	Limit            int64
 }
 
 type GetDecksBatchRow struct {
@@ -421,9 +421,9 @@ type GetDecksBatchRow struct {
 
 func (q *Queries) GetDecksBatch(ctx context.Context, arg GetDecksBatchParams) ([]GetDecksBatchRow, error) {
 	rows, err := q.db.QueryContext(ctx, getDecksBatch,
-		arg.IdsSet,
+		arg.IDFilter,
 		arg.CollectionID,
-		arg.VisibilitySet,
+		arg.VisibilityFilter,
 		arg.Offset,
 		arg.Limit,
 	)

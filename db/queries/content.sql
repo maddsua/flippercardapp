@@ -1,9 +1,9 @@
 -- name: GetDeck :one
 select * from decks
 where (id = sqlc.arg(id) and (
-	sqlc.narg(visibility_set) is null
+	sqlc.narg(visibility_filter) is null
 		or decks.visibility in (
-			select value from json_each(sqlc.narg(visibility_set))
+			select value from json_each(sqlc.narg(visibility_filter))
 		)
 ));
 
@@ -15,12 +15,12 @@ select
 from decks
 	left join deck_versions on deck_versions.id = decks.latest_version_id
 	left join collections on collections.id = decks.collection_id
-where (sqlc.narg(ids_set) is null or decks.id in (
-	select value from json_each(sqlc.narg(ids_set))
+where (sqlc.narg(id_filter) is null or decks.id in (
+	select value from json_each(sqlc.narg(id_filter))
 )) and (decks.collection_id = sqlc.narg(collection_id)
 	or sqlc.narg(collection_id) is null
-) and (sqlc.narg(visibility_set) is null or decks.visibility in (
-	select value from json_each(sqlc.narg(visibility_set))
+) and (sqlc.narg(visibility_filter) is null or decks.visibility in (
+	select value from json_each(sqlc.narg(visibility_filter))
 ))
 group by decks.id
 order by decks.created_at desc
@@ -49,9 +49,9 @@ where id = sqlc.arg(version_id) and deck_id = sqlc.arg(deck_id);
 -- name: GetCollection :one
 select * from collections
 where (id = sqlc.arg(id) and (
-	sqlc.narg(visibility_set) is null
+	sqlc.narg(visibility_filter) is null
 		or collections.visibility in (
-			select value from json_each(sqlc.narg(visibility_set))
+			select value from json_each(sqlc.narg(visibility_filter))
 		)
 ));
 
@@ -61,10 +61,10 @@ select
 	count(decks.id) as size
 from collections
 	left join decks on decks.collection_id = collections.id
-where (sqlc.narg(ids_set) is null or collections.id in (
-	select value from json_each(sqlc.narg(ids_set))
-)) and (sqlc.narg(visibility_set) is null or collections.visibility in (
-	select value from json_each(sqlc.narg(visibility_set))
+where (sqlc.narg(id_filter) is null or collections.id in (
+	select value from json_each(sqlc.narg(id_filter))
+)) and (sqlc.narg(visibility_filter) is null or collections.visibility in (
+	select value from json_each(sqlc.narg(visibility_filter))
 ))
 group by collections.id
 order by collections.created_at desc
@@ -72,8 +72,8 @@ limit sqlc.arg(limit) offset sqlc.arg(offset);
 
 -- name: GetCollectionSearchBatch :many
 select id, name from collections
-where (sqlc.narg(visibility_set) is null or collections.visibility in (
-	select value from json_each(sqlc.narg(visibility_set))
+where (sqlc.narg(visibility_filter) is null or collections.visibility in (
+	select value from json_each(sqlc.narg(visibility_filter))
 ))
 limit sqlc.arg(limit) offset sqlc.arg(offset);
 

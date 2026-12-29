@@ -85,13 +85,13 @@ limit ?3 offset ?2
 `
 
 type GetUsersBatchParams struct {
-	IdsSet interface{}
-	Offset int64
-	Limit  int64
+	IDFilter interface{}
+	Offset   int64
+	Limit    int64
 }
 
 func (q *Queries) GetUsersBatch(ctx context.Context, arg GetUsersBatchParams) ([]User, error) {
-	rows, err := q.db.QueryContext(ctx, getUsersBatch, arg.IdsSet, arg.Offset, arg.Limit)
+	rows, err := q.db.QueryContext(ctx, getUsersBatch, arg.IDFilter, arg.Offset, arg.Limit)
 	if err != nil {
 		return nil, err
 	}

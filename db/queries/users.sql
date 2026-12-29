@@ -43,8 +43,8 @@ where id = sqlc.arg(id);
 
 -- name: GetUsersBatch :many
 select * from users
-where (sqlc.narg(ids_set) is null or id in (
-	select value from json_each(sqlc.narg(ids_set))
+where (sqlc.narg(id_filter) is null or id in (
+	select value from json_each(sqlc.narg(id_filter))
 ))
 group by id
 order by created_at desc

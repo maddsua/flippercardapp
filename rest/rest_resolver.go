@@ -43,8 +43,8 @@ type resolver struct {
 func (rslv *resolver) LoadCardDeck(ctx context.Context, deckID uuid.UUID) (*model.CardDeck, error) {
 
 	deck, err := rslv.db.GetDeck(ctx, db_gen.GetDeckParams{
-		ID:            deckID,
-		VisibilitySet: ContentVisibilityFilter(ctx, true),
+		ID:               deckID,
+		VisibilityFilter: ContentVisibilityFilter(ctx, true),
 	})
 
 	if db_pkg.IsNull(err) {
@@ -190,7 +190,11 @@ func (rslv *resolver) LoadCardDeckVersion(ctx context.Context, deckID uuid.UUID,
 		return nil, err
 	}
 
-	entry, err := rslv.db.GetDeckVersion(ctx, db_gen.GetDeckVersionParams{DeckID: db_types.NewNullUUID(deckID), VersionID: versionID})
+	entry, err := rslv.db.GetDeckVersion(ctx, db_gen.GetDeckVersionParams{
+		DeckID:    db_types.NewNullUUID(deckID),
+		VersionID: versionID,
+	})
+
 	if db_pkg.IsNull(err) {
 		return nil, &model.Error{Message: "Version not found", Code: http.StatusNotFound}
 	} else if err != nil {
@@ -204,10 +208,10 @@ func (rslv *resolver) LoadCardDeckVersion(ctx context.Context, deckID uuid.UUID,
 func (rslv *resolver) ListCardDeckBatch(ctx context.Context, ids uuid.UUIDs, page PagePointers) (*Page[model.CardDeckMeta], error) {
 
 	entries, err := rslv.db.GetDecksBatch(ctx, db_gen.GetDecksBatchParams{
-		IdsSet:        db_types.NewNullUUIDs(ids),
-		VisibilitySet: ContentVisibilityFilter(ctx, len(ids) > 0),
-		Limit:         page.QueryLimit(),
-		Offset:        page.QueryOffset(),
+		IDFilter:         db_types.NewNullUUIDs(ids),
+		VisibilityFilter: ContentVisibilityFilter(ctx, len(ids) > 0),
+		Limit:            page.QueryLimit(),
+		Offset:           page.QueryOffset(),
 	})
 
 	if err != nil {
@@ -220,8 +224,8 @@ func (rslv *resolver) ListCardDeckBatch(ctx context.Context, ids uuid.UUIDs, pag
 func (rslv *resolver) LoadCollection(ctx context.Context, collectionID uuid.UUID) (*model.Collection, error) {
 
 	collection, err := rslv.db.GetCollection(ctx, db_gen.GetCollectionParams{
-		ID:            collectionID,
-		VisibilitySet: ContentVisibilityFilter(ctx, true),
+		ID:               collectionID,
+		VisibilityFilter: ContentVisibilityFilter(ctx, true),
 	})
 
 	if db_pkg.IsNull(err) {
@@ -231,9 +235,9 @@ func (rslv *resolver) LoadCollection(ctx context.Context, collectionID uuid.UUID
 	}
 
 	decks, err := rslv.db.GetDecksBatch(ctx, db_gen.GetDecksBatchParams{
-		CollectionID:  db_types.NewNullUUID(collection.ID),
-		VisibilitySet: ContentVisibilityFilter(ctx, false),
-		Limit:         math.MaxInt32,
+		CollectionID:     db_types.NewNullUUID(collection.ID),
+		VisibilityFilter: ContentVisibilityFilter(ctx, false),
+		Limit:            math.MaxInt32,
 	})
 
 	if err != nil {
@@ -257,10 +261,10 @@ func (rslv *resolver) LoadCollection(ctx context.Context, collectionID uuid.UUID
 func (rslv *resolver) ListCollectionsBatch(ctx context.Context, ids uuid.UUIDs, page PagePointers) (*Page[model.CollectionMeta], error) {
 
 	entries, err := rslv.db.GetCollectionBatch(ctx, db_gen.GetCollectionBatchParams{
-		IdsSet:        db_types.NewNullUUIDs(ids),
-		VisibilitySet: ContentVisibilityFilter(ctx, len(ids) > 0),
-		Limit:         page.QueryLimit(),
-		Offset:        page.QueryOffset(),
+		IDFilter:         db_types.NewNullUUIDs(ids),
+		VisibilityFilter: ContentVisibilityFilter(ctx, len(ids) > 0),
+		Limit:            page.QueryLimit(),
+		Offset:           page.QueryOffset(),
 	})
 	if err != nil {
 		return nil, InternalError("sqlc.GetCollectionBatch", err)
@@ -279,8 +283,8 @@ func (rslv *resolver) SearchCollections(ctx context.Context, term string, page P
 	}
 
 	entries, err := rslv.db.GetCollectionBatch(ctx, db_gen.GetCollectionBatchParams{
-		IdsSet: db_types.NewNullUUIDs(UnwrapSearchIndex(matchIndex, page)),
-		Limit:  page.QueryLimit(),
+		IDFilter: db_types.NewNullUUIDs(UnwrapSearchIndex(matchIndex, page)),
+		Limit:    page.QueryLimit(),
 	})
 
 	if err != nil {
@@ -322,9 +326,9 @@ func (rslv *resolver) fuzzyIndexCollection(ctx context.Context, term string) (ma
 	for offset := 0; offset < math.MaxInt; offset += indexBatchSize {
 
 		next, err := tx.GetCollectionSearchBatch(ctx, db_gen.GetCollectionSearchBatchParams{
-			VisibilitySet: ContentVisibilityFilter(ctx, false),
-			Offset:        int64(offset),
-			Limit:         indexBatchSize,
+			VisibilityFilter: ContentVisibilityFilter(ctx, false),
+			Offset:           int64(offset),
+			Limit:            indexBatchSize,
 		})
 
 		if err != nil {
@@ -881,9 +885,9 @@ func (rslv *resolver) GetUsersBatch(ctx context.Context, ids uuid.UUIDs, page Pa
 	}
 
 	entries, err := rslv.db.GetUsersBatch(ctx, db_gen.GetUsersBatchParams{
-		IdsSet: db_types.NewNullUUIDs(ids),
-		Limit:  page.QueryLimit(),
-		Offset: page.QueryOffset(),
+		IDFilter: db_types.NewNullUUIDs(ids),
+		Limit:    page.QueryLimit(),
+		Offset:   page.QueryOffset(),
 	})
 
 	if err != nil {
