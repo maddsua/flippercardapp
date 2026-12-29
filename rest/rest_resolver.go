@@ -97,6 +97,14 @@ func (rslv *resolver) getDeckLatestVersion(ctx context.Context, tx *db_gen.Queri
 		return sql.Null[db_gen.DeckVersion]{}, InternalError("sqlc.GetDeckLatestChronologicVersion", err)
 	}
 
+	if _, err := tx.SetDeckLatestVersion(ctx, db_gen.SetDeckLatestVersionParams{
+		DeckID:          deckID,
+		LatestVersionID: db_types.NewNullUUID(version.ID),
+		UpdatedAt:       db_types.NewNullTime(time.Now()),
+	}); err != nil {
+		return sql.Null[db_gen.DeckVersion]{}, InternalError("sqlc.SetDeckLatestVersion", err)
+	}
+
 	return sql.Null[db_gen.DeckVersion]{V: version, Valid: true}, nil
 }
 
