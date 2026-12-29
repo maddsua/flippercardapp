@@ -80,21 +80,21 @@ func (rslv *resolver) getDeckLatestVersion(ctx context.Context, tx *db_gen.Queri
 
 	if latestVersionID.Valid {
 
-		if version, err := tx.GetDeckVersion(ctx, db_gen.GetDeckVersionParams{VersionID: latestVersionID.UUID}); err != nil && !db_pkg.IsNull(err) {
-			return sql.Null[db_gen.DeckVersion]{}, InternalError("sqlc.GetDeckVersion", err)
-		} else if err == nil {
+		if version, err := tx.GetDeckVersion(ctx, db_gen.GetDeckVersionParams{
+			VersionID: latestVersionID.UUID,
+		}); err == nil {
 			return sql.Null[db_gen.DeckVersion]{V: version, Valid: true}, nil
+		} else if !db_pkg.IsNull(err) {
+			return sql.Null[db_gen.DeckVersion]{}, InternalError("sqlc.GetDeckVersion", err)
 		}
 
-		slog.Warn("REST DATA: Deck latest version wasn't found by it's referenced ID",
+		slog.Warn("REST: getDeckLatestVersion: Deck latest version wasn't found by it's referenced ID",
 			slog.String("deck_id", deckID.String()))
-
-		return sql.Null[db_gen.DeckVersion]{}, nil
 	}
 
-	version, err := tx.GetDeckLatestVersion(ctx, deckID)
+	version, err := tx.GetDeckLatestChronologicVersion(ctx, deckID)
 	if err != nil && !db_pkg.IsNull(err) {
-		return sql.Null[db_gen.DeckVersion]{}, InternalError("sqlc.GetDeckLatestVersion", err)
+		return sql.Null[db_gen.DeckVersion]{}, InternalError("sqlc.GetDeckLatestChronologicVersion", err)
 	}
 
 	return sql.Null[db_gen.DeckVersion]{V: version, Valid: true}, nil

@@ -290,15 +290,15 @@ func (q *Queries) GetDeck(ctx context.Context, arg GetDeckParams) (Deck, error) 
 	return i, err
 }
 
-const getDeckLatestVersion = `-- name: GetDeckLatestVersion :one
+const getDeckLatestChronologicVersion = `-- name: GetDeckLatestChronologicVersion :one
 select id, created_at, deck_id, card_count, content, label from deck_versions
 where deck_id = ?1
 order by created_at desc
 limit 1
 `
 
-func (q *Queries) GetDeckLatestVersion(ctx context.Context, deckID uuid.UUID) (DeckVersion, error) {
-	row := q.db.QueryRowContext(ctx, getDeckLatestVersion, deckID)
+func (q *Queries) GetDeckLatestChronologicVersion(ctx context.Context, deckID uuid.UUID) (DeckVersion, error) {
+	row := q.db.QueryRowContext(ctx, getDeckLatestChronologicVersion, deckID)
 	var i DeckVersion
 	err := row.Scan(
 		&i.ID,

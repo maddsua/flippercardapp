@@ -36,7 +36,7 @@ where deck_id = sqlc.arg(deck_id)
 order by created_at desc
 limit sqlc.arg(limit) offset sqlc.arg(offset);
 
--- name: GetDeckLatestVersion :one
+-- name: GetDeckLatestChronologicVersion :one
 select * from deck_versions
 where deck_id = sqlc.arg(deck_id)
 order by created_at desc
