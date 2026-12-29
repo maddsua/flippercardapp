@@ -1,8 +1,23 @@
 import { useStorage } from "./storage/storage";
 
+export const appLanguages = [
+	{
+		code: 'en',
+		lang: 'English'
+	},
+	{
+		code: 'de',
+		lang: 'Deutsch'
+	},
+	{
+		code: 'uk',
+		lang: 'Українська'
+	},
+] as const;
+
 const store = useStorage();
 
-export const defaultLang = 'en' as const;
+export const defaultLang = appLanguages[0].code;
 
 export const useLanguage = (): string => {
 	return store.preferences.language.load() || navigator.language.split('-')[0] || defaultLang;

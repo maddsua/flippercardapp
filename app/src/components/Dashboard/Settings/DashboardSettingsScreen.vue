@@ -3,7 +3,7 @@ import AppUiHeader from '@/components/App/Layout/AppUiHeader.vue';
 import DashboardMenuSection from '../DashboardMenuSection.vue';
 import DashboardAuthWidget from './DashboardAuthWidget.vue';
 import DashboardAppInfo from './DashboardAppInfo.vue';
-import { useLanguage, intl, defaultLang } from '@/intl';
+import { useLanguage, intl, defaultLang, appLanguages } from '@/intl';
 import { computed, onMounted, reactive, watch } from 'vue';
 import { useStorage } from '@/storage/storage';
 import { appCanShareData } from '@/share';
@@ -18,6 +18,7 @@ import { useRouter } from 'vue-router';
 const store = useStorage();
 const router = useRouter();
 const client = useClient();
+const lang = useLanguage();
 
 const state = reactive({
 	lang: useLanguage(),
@@ -27,20 +28,7 @@ const state = reactive({
 	userPermissions: client.authCache.value.actor?.permissions || null,
 });
 
-const languageOptions = [
-	{
-		value: defaultLang,
-		label: 'English'
-	},
-	{
-		value: 'de',
-		label: 'Deutsch'
-	},
-	{
-		value: 'uk',
-		label: 'Українська'
-	},
-];
+const languageOptions = appLanguages.map(item => ({ value: item.code, label: item.lang }));
 
 onMounted(() => {
 
@@ -79,7 +67,7 @@ const openUserManagement = () => {
 
 	<AppUiHeader backHref="/">
 		<template v-slot:title>
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'Dashboard',
 				de: 'Einstellungen',
 				uk: 'Налаштування'
@@ -90,7 +78,7 @@ const openUserManagement = () => {
 	<DashboardMenuSection>
 
 		<template v-slot:title>
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'App language',
 				de: 'Sprache der App',
 				uk: 'Мова застосунку'
@@ -104,7 +92,7 @@ const openUserManagement = () => {
 	<DashboardMenuSection>
 
 		<template v-slot:title>
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'Play mode',
 				de: 'Spielmodus',
 				uk: 'Режим гри'
@@ -114,7 +102,7 @@ const openUserManagement = () => {
 		<DashboardSettingsGroup>
 
 			<GenericToggle v-model="state.showNavigation">
-				{{ intl(state.lang, {
+				{{ intl(lang, {
 					en: 'Show navigation buttons in Play Mode',
 					de: 'Navigationsschaltflächen im Spielmodus anzeigen',
 					uk: 'Показувати кнопки навігації в режимі гри'
@@ -122,7 +110,7 @@ const openUserManagement = () => {
 			</GenericToggle>
 
 			<GenericToggle v-model="state.disableCardRotation">
-				{{ intl(state.lang, {
+				{{ intl(lang, {
 					en: 'Disable card rotation',
 					de: 'Kartendrehung deaktivieren',
 					uk: 'Не нахиляти картки'
@@ -136,7 +124,7 @@ const openUserManagement = () => {
 	<DashboardMenuSection v-if="appCanShareData()">
 
 		<template v-slot:title>
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'Sharing',
 				de: 'Teilen',
 				uk: 'Поширення'
@@ -146,7 +134,7 @@ const openUserManagement = () => {
 		<DashboardSettingsGroup>
 
 			<GenericToggle v-model="state.shareLinksOnly">
-				{{ intl(state.lang, {
+				{{ intl(lang, {
 					en: 'Exclude link titles',
 					de: 'Link-Titel ausschließen',
 					uk: 'Не підписувати посилання'
@@ -160,7 +148,7 @@ const openUserManagement = () => {
 	<DashboardMenuSection>
 
 		<template v-slot:title>
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'Account',
 				de: 'Konto',
 				uk: 'Акаунт'
@@ -174,7 +162,7 @@ const openUserManagement = () => {
 	<DashboardMenuSection v-if="showAdministrativeSection">
 
 		<template v-slot:title>
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'Administrative actions',
 				de: 'Administratives',
 				uk: 'Адміністратор'
@@ -182,7 +170,7 @@ const openUserManagement = () => {
 		</template>
 
 		<GenericButton variant="wide" @click="openUserManagement">
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'Manage users',
 				de: 'Nutzer Verwalten',
 				uk: 'Керування користувачами',
@@ -194,7 +182,7 @@ const openUserManagement = () => {
 	<DashboardMenuSection v-if="pwaInstallPrompt">
 
 		<template v-slot:title>
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'Install app on your device',
 				de: 'Die App auf Ihren Gerät installieren',
 				uk: 'Встановити застосунок на ваш пристрій'
@@ -202,7 +190,7 @@ const openUserManagement = () => {
 		</template>
 
 		<GenericButton variant="thin" @click="pwaInstallPrompt.prompt()">
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'Install app',
 				de: 'Die App installieren',
 				uk: 'Встановити'
@@ -214,7 +202,7 @@ const openUserManagement = () => {
 	<DashboardMenuSection>
 
 		<template v-slot:title>
-			{{ intl(state.lang, {
+			{{ intl(lang, {
 				en: 'App info',
 				de: 'Angaben der App',
 				uk: 'Інформація про застосунок'
