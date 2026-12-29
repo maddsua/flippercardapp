@@ -914,11 +914,11 @@ func (rslv *resolver) CreateUser(ctx context.Context, params model.UserPatch) (*
 		return nil, err
 	}
 
-	if params.Username == "" {
+	if params.Credentials.Username == "" {
 		return nil, &model.Error{Message: "Invalid username"}
 	}
 
-	password := params.Password
+	password := params.Credentials.Password
 	if password == "" {
 		password = utils.NewRandomBcryptPassword(64)
 	}
@@ -938,10 +938,10 @@ func (rslv *resolver) CreateUser(ctx context.Context, params model.UserPatch) (*
 	entry, err := rslv.db.InsertUser(ctx, db_gen.InsertUserParams{
 		ID:           uuid.New(),
 		CreatedAt:    db_types.NewTime(time.Now()),
-		Name:         params.Username,
+		Name:         params.Credentials.Username,
 		PasswordHash: hashedPassword,
 		Permissions: db_model.NullUserPermissions{
-			Permissions: params.Permissions,
+			Permissions: params.Permissions.UserPermissions,
 			Valid:       true,
 		},
 	})
@@ -992,7 +992,7 @@ func (rslv *resolver) SetUserPermissions(ctx context.Context, userID uuid.UUID, 
 	entry, err := tx.SetUserPermissions(ctx, db_gen.SetUserPermissionsParams{
 		ID: userID,
 		Permissions: db_model.NullUserPermissions{
-			Permissions: params.Permissions,
+			Permissions: params.Permissions.UserPermissions,
 			Valid:       true,
 		},
 	})

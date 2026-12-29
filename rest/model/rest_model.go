@@ -275,9 +275,16 @@ func (meta *ImageMeta) FromRow(row db_gen.Image) {
 	meta.DataSha512Hash = row.DataSha512Hash
 }
 
-type UserPatch struct {
-	UserCredentials
-	UserPermissionsPatch
+type User struct {
+	ID          uuid.UUID        `json:"id"`
+	Created     time.Time        `json:"created"`
+	Username    string           `json:"username"`
+	Permissions UserPermissions  `json:"permissions"`
+	Credentials *UserCredentials `json:"credentials"`
+}
+
+type UserPermissions struct {
+	db_model.UserPermissions
 }
 
 type UserCredentials struct {
@@ -285,25 +292,22 @@ type UserCredentials struct {
 	Password string `json:"password"`
 }
 
-type UserPasswordPatch struct {
-	Password string `json:"password"`
-}
-
-type UserPermissionsPatch struct {
-	Permissions db_model.UserPermissions `json:"permissions"`
-}
-
-type User struct {
-	ID          uuid.UUID                `json:"id"`
-	Created     time.Time                `json:"created"`
-	Username    string                   `json:"username"`
-	Permissions db_model.UserPermissions `json:"permissions"`
-	Credentials *UserCredentials         `json:"credentials"`
-}
-
 func (user *User) FromRow(row db_gen.User) {
 	user.ID = row.ID
 	user.Created = row.CreatedAt.Time
 	user.Username = row.Name
-	user.Permissions = row.Permissions.Permissions
+	user.Permissions = UserPermissions{UserPermissions: row.Permissions.Permissions}
+}
+
+type UserPatch struct {
+	Credentials UserCredentials `json:"credentials"`
+	Permissions UserPermissions `json:"permissions"`
+}
+
+type UserPermissionsPatch struct {
+	Permissions UserPermissions `json:"permissions"`
+}
+
+type UserPasswordPatch struct {
+	Password string `json:"password"`
 }
