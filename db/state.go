@@ -15,23 +15,31 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type StateInitParams struct {
-	RootUserName     string
-	RootUserPassword string
-	RestRootPassword bool
+type RootUserInitParams struct {
+	Username      string
+	Password      string
+	PasswordReset bool
 }
 
-func InitDatabase(db *sql.DB, params StateInitParams) error {
+func RootUserInit(db *sql.DB, params RootUserInitParams) error {
 
-	tx, err := NewWrapper(db).BeginTx(context.Background())
+	// skip user init if it's not set, obviously
+	if params.Username == "" {
+		return nil
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	tx, err := NewWrapper(db).BeginTx(ctx)
 	if err != nil {
 		return fmt.Errorf("sqlc.BeginTx: %v", err)
 	}
 
 	defer tx.Rollback()
 
-	if err := initRootUser(context.Background(), tx, params); err != nil {
-		return fmt.Errorf("root user init: %v", err)
+	if err := createOrResetRootUser(ctx, tx, &params); err != nil {
+		return err
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -41,48 +49,38 @@ func InitDatabase(db *sql.DB, params StateInitParams) error {
 	return nil
 }
 
-func initRootUser(ctx context.Context, tx *TxWrapper, params StateInitParams) error {
+func createOrResetRootUser(ctx context.Context, tx *TxWrapper, params *RootUserInitParams) error {
 
-	// skip user init if it's not set, obviously
-	if params.RootUserName == "" {
-		return nil
-	}
-
-	rootUser, err := tx.GetUserByName(ctx, params.RootUserName)
-	if IsNull(err) {
-		return createRootUser(ctx, tx, params.RootUserName, params.RootUserPassword)
-	} else if err != nil {
-		return fmt.Errorf("sqlc.GetUserByName: %v", err)
-	}
-
-	if params.RestRootPassword && params.RootUserPassword != "" {
-		slog.Warn("Resetting root user password",
-			slog.String("id", rootUser.ID.String()),
-			slog.String("username", rootUser.Name))
-		return resetRootUserPassword(ctx, tx, rootUser.ID, params.RootUserPassword)
-	}
-
-	return nil
-}
-
-func createRootUser(ctx context.Context, tx *TxWrapper, username, password string) error {
-
-	displayPassword := "**"
+	password, displayPassword := params.Password, "***"
 	if password == "" {
 		password = utils.NewRandomBcryptPassword(64)
 		displayPassword = password
 	}
 
-	pwHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return fmt.Errorf("bcrypt.GenerateFromPassword: %v", err)
 	}
+
+	if user, err := tx.GetUserByName(ctx, params.Username); err != nil {
+		if IsNull(err) {
+			return createRootUserEntry(ctx, tx, params.Username, hashedPassword, displayPassword)
+		}
+		return fmt.Errorf("sqlc.GetUserByName: %v", err)
+	} else if params.PasswordReset && params.Password != "" {
+		return resetRootUserPassword(ctx, tx, user.ID, hashedPassword, displayPassword)
+	}
+
+	return nil
+}
+
+func createRootUserEntry(ctx context.Context, tx *TxWrapper, username string, hashedPassword []byte, displayPassword string) error {
 
 	user, err := tx.InsertUser(ctx, db_gen.InsertUserParams{
 		ID:           uuid.New(),
 		CreatedAt:    types.NewTime(time.Now()),
 		Name:         username,
-		PasswordHash: pwHash,
+		PasswordHash: hashedPassword,
 		Permissions: model.NullUserPermissions{
 			Permissions: model.UserPermissions{
 				TeamMember:  true,
@@ -98,25 +96,27 @@ func createRootUser(ctx context.Context, tx *TxWrapper, username, password strin
 
 	slog.Warn("Add a root user",
 		slog.String("id", user.ID.String()),
-		slog.String("username", username),
+		slog.String("username", user.Name),
 		slog.String("password", displayPassword))
 
 	return nil
 }
 
-func resetRootUserPassword(ctx context.Context, tx *TxWrapper, userID uuid.UUID, password string) error {
+func resetRootUserPassword(ctx context.Context, tx *TxWrapper, userID uuid.UUID, hashedPassword []byte, displayPassword string) error {
 
-	pwHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return fmt.Errorf("bcrypt.GenerateFromPassword: %v", err)
-	}
-
-	if _, err = tx.SetUserPassword(ctx, db_gen.SetUserPasswordParams{
+	user, err := tx.SetUserPassword(ctx, db_gen.SetUserPasswordParams{
 		ID:           userID,
-		PasswordHash: pwHash,
-	}); err != nil {
+		PasswordHash: hashedPassword,
+	})
+
+	if err != nil {
 		return fmt.Errorf("sqlc.SetUserPassword: %v", err)
 	}
+
+	slog.Warn("Resetting root user password",
+		slog.String("id", user.ID.String()),
+		slog.String("username", user.Name),
+		slog.String("password", displayPassword))
 
 	return nil
 }

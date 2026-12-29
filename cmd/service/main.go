@@ -85,12 +85,12 @@ func main() {
 		}
 	}
 
-	if err := db_pkg.InitDatabase(dbconn, db_pkg.StateInitParams{
-		RootUserName:     os.Getenv("INIT_ROOT_USERNAME"),
-		RootUserPassword: os.Getenv("INIT_ROOT_PASSWORD"),
-		RestRootPassword: strings.EqualFold(os.Getenv("INIT_RESET_ROOT_PASSWORD"), "true"),
+	if err := db_pkg.RootUserInit(dbconn, db_pkg.RootUserInitParams{
+		Username:      os.Getenv("INIT_ROOT_USERNAME"),
+		Password:      os.Getenv("INIT_ROOT_PASSWORD"),
+		PasswordReset: strings.EqualFold(os.Getenv("INIT_RESET_ROOT_PASSWORD"), "true"),
 	}); err != nil {
-		slog.Error("DB state init failed",
+		slog.Error("Unable to init a root user",
 			slog.String("err", err.Error()))
 		os.Exit(1)
 	}
