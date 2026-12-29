@@ -11,6 +11,10 @@ import type {
 	CollectionSearchResult,
 	ImageMeta,
 	SignInParams,
+	User,
+	UserPasswordPatch,
+	UserPatch,
+	UserPermissionsPatch,
 } from "./api_models";
 
 declare let window: Window & {
@@ -314,8 +318,8 @@ export class ApiClient {
 
 		versions: {
 
-			list: async (id: string, params?: Partial<Pagination>) =>
-				this.execJSON<Page<CardDeckVersionMeta>>('GET', `/decks/${id}/versions`, params),
+			list: async (deckID: string, params?: Partial<Pagination>) =>
+				this.execJSON<Page<CardDeckVersionMeta>>('GET', `/decks/${deckID}/versions`, params),
 
 			load: async (deckID: string, versionID: string) =>
 				this.execJSON<CardDeckVersion>('GET', `/decks/${deckID}/version/${versionID}`),
@@ -335,6 +339,24 @@ export class ApiClient {
 
 		metadata: async (id: string) =>
 			this.execJSON<ImageMeta>('GET', `/images/${id}/metadata`),
+	};
+
+	users = {
+
+		list: async (params?: { ids?: string[] | null } & Partial<Pagination>) =>
+			this.execJSON<Page<User>>('GET', '/users', params),
+
+		create: async (patch: UserPatch) =>
+			this.execJSON<User>('PUT', '/users/new', {}, patch),
+
+		setPermissions: async (userID: string, patch: UserPermissionsPatch) =>
+			this.execJSON<User>('PATCH', `/users/${userID}/permissions`, {}, patch),
+
+		resetPassword: async (userID: string, patch: UserPasswordPatch) =>
+			this.execJSON<User>('PATCH', `/users/${userID}/password`, {}, patch),
+
+		remove: async (userID: string) =>
+			this.execJSON<null>('DELETE', `/users/${userID}`),
 	};
 };
 

@@ -118,3 +118,34 @@ export interface CardDeckVersionContent extends CardDeckContent {
 export interface CardDeckVersion extends CardDeckVersionMetaBase {
 	content: CardDeckVersionContent;
 };
+
+export interface User {
+	id: string;
+	created: string;
+	permissions: UserPermissions;
+	credentials?: UserCredentials;
+}
+
+export interface UserPermissions {
+	admin: boolean;
+	content_editing: boolean;
+	user_management: boolean;
+};
+
+export interface UserCredentials {
+	username: string;
+	password: string;
+};
+
+export interface UserPatch {
+	credentials: UserCredentials
+	permissions: Partial<UserPermissions>;
+};
+
+export interface UserPermissionsPatch {
+	permissions: UserPermissions;
+};
+
+export interface UserPasswordPatch {
+	password: string;
+};
