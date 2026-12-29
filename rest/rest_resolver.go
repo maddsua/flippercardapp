@@ -26,6 +26,7 @@ import (
 
 	"github.com/maddsua/flippercardapp/utils"
 	libwebp "github.com/pixiv/go-libwebp/webp"
+	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/image/draw"
 
 	_ "image/gif"
@@ -41,13 +42,15 @@ type resolver struct {
 
 func (rslv *resolver) LoadCardDeck(ctx context.Context, deckID uuid.UUID) (*model.CardDeck, error) {
 
-	deck, err := rslv.db.GetDeckById(ctx, deckID)
+	deck, err := rslv.db.GetDeck(ctx, db_gen.GetDeckParams{
+		ID:            deckID,
+		VisibilitySet: ContentVisibilityFilter(ctx, true),
+	})
+
 	if db_pkg.IsNull(err) {
-		return nil, &model.Error{Message: "deck not found", Code: http.StatusNotFound}
+		return nil, &model.Error{Message: "Deck not found", Code: http.StatusNotFound}
 	} else if err != nil {
 		return nil, InternalError("sqlc.GetDeckById", err)
-	} else if err := EnforceResourceVisibility(ctx, deck.Visibility); err != nil {
-		return nil, err
 	}
 
 	result := model.CardDeck{
@@ -64,7 +67,7 @@ func (rslv *resolver) LoadCardDeck(ctx context.Context, deckID uuid.UUID) (*mode
 		result.Size = int(version.V.CardCount)
 	}
 
-	if collection, err := rslv.db.GetCollectionById(ctx, deck.CollectionID); err != nil {
+	if collection, err := rslv.db.GetCollection(ctx, db_gen.GetCollectionParams{ID: deck.CollectionID}); err != nil {
 		return nil, InternalError("sqlc.GetCollectionById", err)
 	} else {
 		result.Labels = append(result.Labels, collection.Name)
@@ -99,15 +102,15 @@ func (rslv *resolver) getDeckLatestVersion(ctx context.Context, tx *db_gen.Queri
 
 func (rslv *resolver) ListCardDeckVersions(ctx context.Context, deckID uuid.UUID, page PagePointers) (*Page[model.CardDeckVersionMeta], error) {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return nil, err
-	} else if err := perms.WithDashboardAccess(); err != nil {
+	} else if err := perms.AsContentEditor(); err != nil {
 		return nil, err
 	}
 
-	deck, err := rslv.db.GetDeckById(ctx, deckID)
+	deck, err := rslv.db.GetDeck(ctx, db_gen.GetDeckParams{ID: deckID})
 	if db_pkg.IsNull(err) {
-		return nil, &model.Error{Message: "deck not found", Code: http.StatusNotFound}
+		return nil, &model.Error{Message: "Deck not found", Code: http.StatusNotFound}
 	} else if err != nil {
 		return nil, InternalError("sqlc.GetDeckById", err)
 	}
@@ -136,7 +139,7 @@ func (rslv *resolver) ListCardDeckVersions(ctx context.Context, deckID uuid.UUID
 }
 func (rslv *resolver) DeleteCardDeckVersion(ctx context.Context, deckID uuid.UUID, versionID uuid.UUID) error {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return err
 	} else if err := perms.AsContentEditor(); err != nil {
 		return err
@@ -159,7 +162,7 @@ func (rslv *resolver) DeleteCardDeckVersion(ctx context.Context, deckID uuid.UUI
 		return InternalError("sqlc.GetDeckVersion", err)
 	}
 
-	if deck, err := tx.GetDeckById(ctx, version.DeckID); err != nil {
+	if deck, err := tx.GetDeck(ctx, db_gen.GetDeckParams{ID: version.DeckID}); err != nil {
 		return InternalError("sqlc.GetDeckById", err)
 	} else if deck.LatestVersionID.UUID == version.ID {
 		return &model.Error{Message: "Unable to delete the latest deck version", Code: http.StatusBadRequest}
@@ -181,9 +184,9 @@ func (rslv *resolver) DeleteCardDeckVersion(ctx context.Context, deckID uuid.UUI
 
 func (rslv *resolver) LoadCardDeckVersion(ctx context.Context, deckID uuid.UUID, versionID uuid.UUID) (*model.CardDeckVersion, error) {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return nil, err
-	} else if err := perms.WithDashboardAccess(); err != nil {
+	} else if err := perms.AsContentEditor(); err != nil {
 		return nil, err
 	}
 
@@ -202,7 +205,7 @@ func (rslv *resolver) ListCardDeckBatch(ctx context.Context, ids uuid.UUIDs, pag
 
 	entries, err := rslv.db.GetDecksBatch(ctx, db_gen.GetDecksBatchParams{
 		IdsSet:        db_types.NewNullUUIDs(ids),
-		VisibilitySet: ResourceVisibilityFilter(ctx, ids),
+		VisibilitySet: ContentVisibilityFilter(ctx, len(ids) > 0),
 		Limit:         page.QueryLimit(),
 		Offset:        page.QueryOffset(),
 	})
@@ -211,23 +214,25 @@ func (rslv *resolver) ListCardDeckBatch(ctx context.Context, ids uuid.UUIDs, pag
 		return nil, InternalError("sqlc.GetDecksBatch", err)
 	}
 
-	return TransformPage(page, entries, db_pkg.TransformBatchRow[model.CardDeckMeta, db_gen.GetDecksBatchRow]), nil
+	return TransformPage(page, entries, db_pkg.TransformBatchRow[model.CardDeckMeta]), nil
 }
 
 func (rslv *resolver) LoadCollection(ctx context.Context, collectionID uuid.UUID) (*model.Collection, error) {
 
-	collection, err := rslv.db.GetCollectionById(ctx, collectionID)
+	collection, err := rslv.db.GetCollection(ctx, db_gen.GetCollectionParams{
+		ID:            collectionID,
+		VisibilitySet: ContentVisibilityFilter(ctx, true),
+	})
+
 	if db_pkg.IsNull(err) {
 		return nil, &model.Error{Message: "collection not found", Code: http.StatusNotFound}
 	} else if err != nil {
 		return nil, InternalError("sqlc.GetCollectionById", err)
-	} else if err := EnforceResourceVisibility(ctx, collection.Visibility); err != nil {
-		return nil, err
 	}
 
 	decks, err := rslv.db.GetDecksBatch(ctx, db_gen.GetDecksBatchParams{
 		CollectionID:  db_types.NewNullUUID(collection.ID),
-		VisibilitySet: ResourceVisibilityFilter(ctx, nil),
+		VisibilitySet: ContentVisibilityFilter(ctx, false),
 		Limit:         math.MaxInt32,
 	})
 
@@ -253,7 +258,7 @@ func (rslv *resolver) ListCollectionsBatch(ctx context.Context, ids uuid.UUIDs, 
 
 	entries, err := rslv.db.GetCollectionBatch(ctx, db_gen.GetCollectionBatchParams{
 		IdsSet:        db_types.NewNullUUIDs(ids),
-		VisibilitySet: ResourceVisibilityFilter(ctx, ids),
+		VisibilitySet: ContentVisibilityFilter(ctx, len(ids) > 0),
 		Limit:         page.QueryLimit(),
 		Offset:        page.QueryOffset(),
 	})
@@ -261,7 +266,7 @@ func (rslv *resolver) ListCollectionsBatch(ctx context.Context, ids uuid.UUIDs, 
 		return nil, InternalError("sqlc.GetCollectionBatch", err)
 	}
 
-	return TransformPage(page, entries, db_pkg.TransformBatchRow[model.CollectionMeta, db_gen.GetCollectionBatchRow]), nil
+	return TransformPage(page, entries, db_pkg.TransformBatchRow[model.CollectionMeta]), nil
 }
 
 func (rslv *resolver) SearchCollections(ctx context.Context, term string, page PagePointers) (*Page[model.CollectionSearchResult], error) {
@@ -317,7 +322,7 @@ func (rslv *resolver) fuzzyIndexCollection(ctx context.Context, term string) (ma
 	for offset := 0; offset < math.MaxInt; offset += indexBatchSize {
 
 		next, err := tx.GetCollectionSearchBatch(ctx, db_gen.GetCollectionSearchBatchParams{
-			VisibilitySet: ResourceVisibilityFilter(ctx, nil),
+			VisibilitySet: ContentVisibilityFilter(ctx, false),
 			Offset:        int64(offset),
 			Limit:         indexBatchSize,
 		})
@@ -341,7 +346,7 @@ func (rslv *resolver) fuzzyIndexCollection(ctx context.Context, term string) (ma
 
 func (rslv *resolver) CreateContentCollection(ctx context.Context, params model.CollectionPatch) (*model.CollectionMeta, error) {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return nil, err
 	} else if err := perms.AsContentEditor(); err != nil {
 		return nil, err
@@ -389,7 +394,7 @@ func (rslv *resolver) CreateContentCollection(ctx context.Context, params model.
 
 func (rslv *resolver) UpdateContentCollection(ctx context.Context, collectionID uuid.UUID, params model.CollectionPatch) (*model.CollectionMeta, error) {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return nil, err
 	} else if err := perms.AsContentEditor(); err != nil {
 		return nil, err
@@ -405,7 +410,7 @@ func (rslv *resolver) UpdateContentCollection(ctx context.Context, collectionID 
 	}
 	defer tx.Rollback()
 
-	entry, err := tx.GetCollectionById(ctx, collectionID)
+	entry, err := tx.GetCollection(ctx, db_gen.GetCollectionParams{ID: collectionID})
 	if db_pkg.IsNull(err) {
 		return nil, &model.Error{Message: "Collection not found", Code: http.StatusNotFound}
 	} else if err != nil {
@@ -443,7 +448,7 @@ func (rslv *resolver) UpdateContentCollection(ctx context.Context, collectionID 
 
 func (rslv *resolver) DeleteCollection(ctx context.Context, collectionID uuid.UUID, recursive bool) error {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return err
 	} else if err := perms.AsContentEditor(); err != nil {
 		return err
@@ -485,7 +490,7 @@ func (rslv *resolver) DeleteCollection(ctx context.Context, collectionID uuid.UU
 
 func (rslv *resolver) CreateCardDeck(ctx context.Context, params model.CardDeckPatch) (*model.CardDeckMeta, error) {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return nil, err
 	} else if err := perms.AsContentEditor(); err != nil {
 		return nil, err
@@ -581,7 +586,7 @@ func (rslv *resolver) addDeckVersion(ctx context.Context, tx *db_gen.Queries, de
 
 func (rslv *resolver) UpdateCardDeck(ctx context.Context, deckID uuid.UUID, params model.CardDeckPatch) (*model.CardDeckMeta, error) {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return nil, err
 	} else if err := perms.AsContentEditor(); err != nil {
 		return nil, err
@@ -593,7 +598,7 @@ func (rslv *resolver) UpdateCardDeck(ctx context.Context, deckID uuid.UUID, para
 	}
 	defer tx.Rollback()
 
-	deck, err := tx.GetDeckById(ctx, deckID)
+	deck, err := tx.GetDeck(ctx, db_gen.GetDeckParams{ID: deckID})
 	if db_pkg.IsNull(err) {
 		return nil, &model.Error{Message: "Deck ID not found", Code: http.StatusNotFound}
 	} else if err != nil {
@@ -710,7 +715,7 @@ func (rslv *resolver) UpdateCardDeck(ctx context.Context, deckID uuid.UUID, para
 
 func (rslv *resolver) DeleteDeck(ctx context.Context, deckID uuid.UUID) error {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return err
 	} else if err := perms.AsContentEditor(); err != nil {
 		return err
@@ -744,7 +749,7 @@ func (rslv *resolver) DeleteDeck(ctx context.Context, deckID uuid.UUID) error {
 
 func (rslv *resolver) UploadImage(ctx context.Context, name string, reader io.Reader) (*model.ImageMeta, error) {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return nil, err
 	} else if err := perms.AsContentEditor(); err != nil {
 		return nil, err
@@ -831,9 +836,9 @@ func (rslv *resolver) UploadImage(ctx context.Context, name string, reader io.Re
 
 func (rslv *resolver) ImageMetadata(ctx context.Context, mediaID string) (*model.ImageMeta, error) {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return nil, err
-	} else if err := perms.WithDashboardAccess(); err != nil {
+	} else if err := perms.AsContentEditor(); err != nil {
 		return nil, err
 	}
 
@@ -851,9 +856,9 @@ func (rslv *resolver) ImageMetadata(ctx context.Context, mediaID string) (*model
 
 func (rslv *resolver) ImageBlob(ctx context.Context, mediaID string) (io.Reader, error) {
 
-	if perms, err := auth.For(ctx).Permissions(); err != nil {
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
 		return nil, err
-	} else if err := perms.WithDashboardAccess(); err != nil {
+	} else if err := perms.AsContentEditor(); err != nil {
 		return nil, err
 	}
 
@@ -865,4 +870,232 @@ func (rslv *resolver) ImageBlob(ctx context.Context, mediaID string) (io.Reader,
 	}
 
 	return bytes.NewReader(entry.Data), nil
+}
+
+func (rslv *resolver) GetUsersBatch(ctx context.Context, ids uuid.UUIDs, page PagePointers) (*Page[model.User], error) {
+
+	if perms, err := auth.For(ctx).AuthorizedPermissions(); err != nil {
+		return nil, err
+	} else if err := perms.AsUserManager(); err != nil {
+		return nil, err
+	}
+
+	entries, err := rslv.db.GetUsersBatch(ctx, db_gen.GetUsersBatchParams{
+		IdsSet: db_types.NewNullUUIDs(ids),
+		Limit:  page.QueryLimit(),
+		Offset: page.QueryOffset(),
+	})
+
+	if err != nil {
+		return nil, InternalError("sqlc.GetUsersBatch", err)
+	}
+
+	return TransformPage(page, entries, db_pkg.TransformRow[model.User]), nil
+}
+
+func (rslv *resolver) CreateUser(ctx context.Context, params model.UserPatch) (*model.User, error) {
+
+	actor, err := auth.For(ctx).AuthorizedActor()
+	if err != nil {
+		return nil, err
+	} else if err := actor.Permissions.AsUserManager(); err != nil {
+		return nil, err
+	}
+
+	if params.Username == "" {
+		return nil, &model.Error{Message: "Invalid username"}
+	}
+
+	password := params.Password
+	if password == "" {
+		password = utils.NewRandomBcryptPassword(64)
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, InternalError("bcrypt.GenerateFromPassword", err)
+	}
+
+	if params.Permissions.Admin && !actor.Permissions.Admin {
+		return nil, &model.Error{
+			Message: "Cannot create an admin user if you're not an admin yourself!",
+			Code:    http.StatusForbidden,
+		}
+	}
+
+	entry, err := rslv.db.InsertUser(ctx, db_gen.InsertUserParams{
+		ID:           uuid.New(),
+		CreatedAt:    db_types.NewTime(time.Now()),
+		Name:         params.Username,
+		PasswordHash: hashedPassword,
+		Permissions: db_model.NullUserPermissions{
+			Permissions: params.Permissions,
+			Valid:       true,
+		},
+	})
+
+	if err != nil {
+		return nil, InternalError("sqlc.InsertUser", err)
+	}
+
+	var user model.User
+	user.FromRow(entry)
+
+	return &user, nil
+}
+
+func (rslv *resolver) SetUserPermissions(ctx context.Context, userID uuid.UUID, params model.UserPermissionsPatch) (*model.User, error) {
+
+	actor, err := auth.For(ctx).AuthorizedActor()
+	if err != nil {
+		return nil, err
+	} else if err := actor.Permissions.AsUserManager(); err != nil {
+		return nil, err
+	}
+
+	if actor.ID == userID {
+		return nil, &model.Error{
+			Message: "Setting your own permissions is not allowed",
+			Code:    http.StatusForbidden,
+		}
+	}
+
+	tx, err := rslv.db.BeginTx(ctx)
+	if err != nil {
+		return nil, InternalError("sqlc.BeginTx", err)
+	}
+	defer tx.Rollback()
+
+	if otherPerms, err := tx.GetUserPermissions(ctx, userID); db_pkg.IsNull(err) {
+		return nil, &model.Error{Message: "User not found", Code: http.StatusNotFound}
+	} else if err != nil {
+		return nil, InternalError("sqlc.GetUserPermissions", err)
+	} else if otherPerms.Permissions.Admin && !actor.Permissions.Admin {
+		return nil, &model.Error{
+			Message: "Cannot override permissions of an admin user",
+			Code:    http.StatusForbidden,
+		}
+	}
+
+	entry, err := tx.SetUserPermissions(ctx, db_gen.SetUserPermissionsParams{
+		ID: userID,
+		Permissions: db_model.NullUserPermissions{
+			Permissions: params.Permissions,
+			Valid:       true,
+		},
+	})
+
+	if err != nil {
+		return nil, InternalError("sqlc.SetUserPermissions", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, InternalError("sqlc.Commit", err)
+	}
+
+	var user model.User
+	user.FromRow(entry)
+
+	return &user, nil
+}
+
+func (rslv *resolver) ResetUserPassword(ctx context.Context, userID uuid.UUID, params model.UserPasswordPatch) (*model.User, error) {
+
+	actor, err := auth.For(ctx).AuthorizedActor()
+	if err != nil {
+		return nil, err
+	} else if err := actor.Permissions.AsUserManager(); err != nil {
+		return nil, err
+	}
+
+	password := params.Password
+	if password == "" {
+		password = utils.NewRandomBcryptPassword(64)
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, InternalError("bcrypt.GenerateFromPassword", err)
+	}
+
+	tx, err := rslv.db.BeginTx(ctx)
+	if err != nil {
+		return nil, InternalError("sqlc.BeginTx", err)
+	}
+	defer tx.Rollback()
+
+	if otherPerms, err := tx.GetUserPermissions(ctx, userID); db_pkg.IsNull(err) {
+		return nil, &model.Error{Message: "User not found", Code: http.StatusNotFound}
+	} else if err != nil {
+		return nil, InternalError("sqlc.GetUserPermissions", err)
+	} else if otherPerms.Permissions.Admin && !actor.Permissions.Admin {
+		return nil, &model.Error{
+			Message: "Cannot reset password of an admin user",
+			Code:    http.StatusForbidden,
+		}
+	}
+
+	entry, err := tx.SetUserPassword(ctx, db_gen.SetUserPasswordParams{
+		ID:           userID,
+		PasswordHash: hashedPassword,
+	})
+
+	if err != nil {
+		return nil, InternalError("sqlc.SetUserPassword", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, InternalError("sqlc.Commit", err)
+	}
+
+	var user model.User
+	user.FromRow(entry)
+	user.Credentials = &model.UserCredentials{Username: entry.Name, Password: password}
+
+	return &user, nil
+}
+
+func (rslv *resolver) DeleteUser(ctx context.Context, userID uuid.UUID) error {
+
+	actor, err := auth.For(ctx).AuthorizedActor()
+	if err != nil {
+		return err
+	} else if err := actor.Permissions.AsUserManager(); err != nil {
+		return err
+	}
+
+	tx, err := rslv.db.BeginTx(ctx)
+	if err != nil {
+		return InternalError("sqlc.BeginTx", err)
+	}
+	defer tx.Rollback()
+
+	if otherPerms, err := tx.GetUserPermissions(ctx, userID); db_pkg.IsNull(err) {
+		return &model.Error{Message: "User not found", Code: http.StatusNotFound}
+	} else if err != nil {
+		return InternalError("sqlc.GetUserPermissions", err)
+	} else if otherPerms.Permissions.Admin && !actor.Permissions.Admin {
+		return &model.Error{
+			Message: "Cannot override delete an admin user",
+			Code:    http.StatusForbidden,
+		}
+	}
+
+	if actor.ID == userID {
+		if _, err := auth.TerminateWebSession(ctx); err != nil {
+			slog.Error("REST: Delete user: auth.TerminateWebSession",
+				slog.String("err", err.Error()),
+				slog.String("uid", actor.ID.String()))
+		}
+	}
+
+	if _, err := tx.DeleteUser(ctx, userID); err != nil {
+		return InternalError("sqlc.DeleteUser", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return InternalError("sqlc.Commit", err)
+	}
+
+	return nil
 }

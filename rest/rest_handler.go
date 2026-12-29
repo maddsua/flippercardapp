@@ -197,5 +197,59 @@ func NewHandler(dbconn *sql.DB) http.Handler {
 		io.Copy(wrt, blob)
 	}))
 
+	mux.Handle("GET /users", MethodHandleFunc(func(req *http.Request) (*Page[model.User], error) {
+		idSet, err := ParseUUIDSet(req.URL.Query().Get("ids"))
+		if err != nil {
+			return nil, err
+		}
+		return rslv.GetUsersBatch(req.Context(), idSet, Pagination(req))
+	}))
+
+	mux.Handle("PUT /users/new", MethodHandleFunc(func(req *http.Request) (*model.User, error) {
+		params, err := ParseGenericJSON[model.UserPatch](req)
+		if err != nil {
+			return nil, err
+		}
+		return rslv.CreateUser(req.Context(), params)
+	}))
+
+	mux.Handle("PATCH /users/{id}/permissions", MethodHandleFunc(func(req *http.Request) (*model.User, error) {
+
+		deckID, err := ParseUUID(req.PathValue("id"))
+		if err != nil {
+			return nil, err
+		}
+
+		params, err := ParseGenericJSON[model.UserPermissionsPatch](req)
+		if err != nil {
+			return nil, err
+		}
+
+		return rslv.SetUserPermissions(req.Context(), deckID, params)
+	}))
+
+	mux.Handle("PATCH /users/{id}/password", MethodHandleFunc(func(req *http.Request) (*model.User, error) {
+
+		deckID, err := ParseUUID(req.PathValue("id"))
+		if err != nil {
+			return nil, err
+		}
+
+		params, err := ParseGenericJSON[model.UserPasswordPatch](req)
+		if err != nil {
+			return nil, err
+		}
+
+		return rslv.ResetUserPassword(req.Context(), deckID, params)
+	}))
+
+	mux.Handle("DELETE /users/{id}", MethodHandleFunc(func(req *http.Request) (*any, error) {
+		deckID, err := ParseUUID(req.PathValue("id"))
+		if err != nil {
+			return nil, err
+		}
+		return nil, rslv.DeleteUser(req.Context(), deckID)
+	}))
+
 	return auth.Middleware(db, mux)
 }

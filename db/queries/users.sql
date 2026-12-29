@@ -32,3 +32,20 @@ update users
 	set permissions = sqlc.arg(permissions)
 where id = sqlc.arg(id)
 returning *;
+
+-- name: DeleteUser :execrows
+delete from users
+where id = sqlc.arg(id);
+
+-- name: GetUserPermissions :one
+select permissions from users
+where id = sqlc.arg(id);
+
+-- name: GetUsersBatch :many
+select * from users
+where (sqlc.narg(ids_set) is null or id in (
+	select value from json_each(sqlc.narg(ids_set))
+))
+group by id
+order by created_at desc
+limit sqlc.arg(limit) offset sqlc.arg(offset);

@@ -274,3 +274,36 @@ func (meta *ImageMeta) FromRow(row db_gen.Image) {
 	meta.DataSize = int(row.DataSize)
 	meta.DataSha512Hash = row.DataSha512Hash
 }
+
+type UserPatch struct {
+	UserCredentials
+	UserPermissionsPatch
+}
+
+type UserCredentials struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+type UserPasswordPatch struct {
+	Password string `json:"password"`
+}
+
+type UserPermissionsPatch struct {
+	Permissions db_model.UserPermissions `json:"permissions"`
+}
+
+type User struct {
+	ID          uuid.UUID                `json:"id"`
+	Created     time.Time                `json:"created"`
+	Username    string                   `json:"username"`
+	Permissions db_model.UserPermissions `json:"permissions"`
+	Credentials *UserCredentials         `json:"credentials"`
+}
+
+func (user *User) FromRow(row db_gen.User) {
+	user.ID = row.ID
+	user.Created = row.CreatedAt.Time
+	user.Username = row.Name
+	user.Permissions = row.Permissions.Permissions
+}

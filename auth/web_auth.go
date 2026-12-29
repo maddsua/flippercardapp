@@ -65,39 +65,45 @@ type RequestAuth struct {
 	Session *AuthSession `json:"session"`
 }
 
-func (state *RequestAuth) Permissions() (*ActorPermissions, error) {
+func (state *RequestAuth) AuthorizedActor() (*Actor, error) {
 
 	if state.Actor == nil {
 		return nil, &AuthError{}
 	}
 
-	return &ActorPermissions{UserPermissions: state.Actor.Permissions}, nil
+	return state.Actor, nil
+}
+
+func (state *RequestAuth) AuthorizedPermissions() (*ActorPermissions, error) {
+
+	actor, err := state.AuthorizedActor()
+	if err != nil {
+		return nil, err
+	}
+
+	return &actor.Permissions, nil
 }
 
 type ActorPermissions struct {
 	db_model.UserPermissions
 }
 
-func (perms *ActorPermissions) WithDashboardAccess() error {
-
-	if perms.Admin || perms.ContentEditing || perms.UserManagement {
-		return nil
-	}
-
-	return &PermissionError{Permission: "DashboardAccess"}
-}
-
 func (perms *ActorPermissions) AsContentEditor() error {
-
-	if err := perms.WithDashboardAccess(); err != nil {
-		return err
-	}
 
 	if perms.Admin || perms.ContentEditing {
 		return nil
 	}
 
-	return &PermissionError{Permission: "ContentEdit"}
+	return &PermissionError{Permission: "ContentEditing"}
+}
+
+func (perms *ActorPermissions) AsUserManager() error {
+
+	if perms.Admin || perms.UserManagement {
+		return nil
+	}
+
+	return &PermissionError{Permission: "UserManagement"}
 }
 
 type AuthError struct {
@@ -148,9 +154,9 @@ type AuthSession struct {
 }
 
 type Actor struct {
-	ID          uuid.UUID                `json:"id"`
-	Name        string                   `json:"name"`
-	Permissions db_model.UserPermissions `json:"permissions"`
+	ID          uuid.UUID        `json:"id"`
+	Name        string           `json:"name"`
+	Permissions ActorPermissions `json:"permissions"`
 }
 
 type authContextKey struct{}
@@ -239,9 +245,11 @@ func authorizeRequest(db *db_pkg.Wrapper, wrt http.ResponseWriter, req *http.Req
 
 	return &RequestAuth{
 		Actor: &Actor{
-			ID:          user.ID,
-			Name:        user.Name,
-			Permissions: user.Permissions.Permissions,
+			ID:   user.ID,
+			Name: user.Name,
+			Permissions: ActorPermissions{
+				UserPermissions: user.Permissions.Permissions,
+			},
 		},
 		Session: &AuthSession{
 			ID:      session.ID,
@@ -257,7 +265,7 @@ func invalidateRequest(wrt http.ResponseWriter, message string) (*RequestAuth, e
 
 func internalError(op string, err error) error {
 
-	slog.Error("WEB AUTH INTERNAL",
+	slog.Error("WEB AUTH",
 		slog.String("op", op),
 		slog.String("err", err.Error()))
 
@@ -371,9 +379,11 @@ func NewWebSessionWithPassword(ctx context.Context, username, password string) (
 
 	return &RequestAuth{
 		Actor: &Actor{
-			ID:          user.ID,
-			Name:        user.Name,
-			Permissions: user.Permissions.Permissions,
+			ID:   user.ID,
+			Name: user.Name,
+			Permissions: ActorPermissions{
+				UserPermissions: user.Permissions.Permissions,
+			},
 		},
 		Session: &AuthSession{
 			ID:      sess.ID,

@@ -13,6 +13,19 @@ import (
 	"github.com/maddsua/flippercardapp/db/types"
 )
 
+const deleteUser = `-- name: DeleteUser :execrows
+delete from users
+where id = ?1
+`
+
+func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteUser, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const getUserByID = `-- name: GetUserByID :one
 select id, created_at, name, password_hash, permissions from users
 where id = ?1
@@ -47,6 +60,63 @@ func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) 
 		&i.Permissions,
 	)
 	return i, err
+}
+
+const getUserPermissions = `-- name: GetUserPermissions :one
+select permissions from users
+where id = ?1
+`
+
+func (q *Queries) GetUserPermissions(ctx context.Context, id uuid.UUID) (model.NullUserPermissions, error) {
+	row := q.db.QueryRowContext(ctx, getUserPermissions, id)
+	var permissions model.NullUserPermissions
+	err := row.Scan(&permissions)
+	return permissions, err
+}
+
+const getUsersBatch = `-- name: GetUsersBatch :many
+select id, created_at, name, password_hash, permissions from users
+where (?1 is null or id in (
+	select value from json_each(?1)
+))
+group by id
+order by created_at desc
+limit ?3 offset ?2
+`
+
+type GetUsersBatchParams struct {
+	IdsSet interface{}
+	Offset int64
+	Limit  int64
+}
+
+func (q *Queries) GetUsersBatch(ctx context.Context, arg GetUsersBatchParams) ([]User, error) {
+	rows, err := q.db.QueryContext(ctx, getUsersBatch, arg.IdsSet, arg.Offset, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []User
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.Name,
+			&i.PasswordHash,
+			&i.Permissions,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const insertUser = `-- name: InsertUser :one

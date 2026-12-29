@@ -113,6 +113,37 @@ func (q *Queries) DeleteDeckVersion(ctx context.Context, arg DeleteDeckVersionPa
 	return result.RowsAffected()
 }
 
+const getCollection = `-- name: GetCollection :one
+select id, created_at, updated_at, name, description, visibility, theme_color, content_updated_at from collections
+where (id = ?1 and (
+	?2 is null
+		or collections.visibility in (
+			select value from json_each(?2)
+		)
+))
+`
+
+type GetCollectionParams struct {
+	ID            uuid.UUID
+	VisibilitySet interface{}
+}
+
+func (q *Queries) GetCollection(ctx context.Context, arg GetCollectionParams) (Collection, error) {
+	row := q.db.QueryRowContext(ctx, getCollection, arg.ID, arg.VisibilitySet)
+	var i Collection
+	err := row.Scan(
+		&i.ID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.Description,
+		&i.Visibility,
+		&i.ThemeColor,
+		&i.ContentUpdatedAt,
+	)
+	return i, err
+}
+
 const getCollectionBatch = `-- name: GetCollectionBatch :many
 select
 	collections.id, collections.created_at, collections.updated_at, collections.name, collections.description, collections.visibility, collections.theme_color, collections.content_updated_at,
@@ -186,27 +217,6 @@ func (q *Queries) GetCollectionBatch(ctx context.Context, arg GetCollectionBatch
 	return items, nil
 }
 
-const getCollectionById = `-- name: GetCollectionById :one
-select id, created_at, updated_at, name, description, visibility, theme_color, content_updated_at from collections
-where id = ?1
-`
-
-func (q *Queries) GetCollectionById(ctx context.Context, id uuid.UUID) (Collection, error) {
-	row := q.db.QueryRowContext(ctx, getCollectionById, id)
-	var i Collection
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Name,
-		&i.Description,
-		&i.Visibility,
-		&i.ThemeColor,
-		&i.ContentUpdatedAt,
-	)
-	return i, err
-}
-
 const getCollectionSearchBatch = `-- name: GetCollectionSearchBatch :many
 select id, name from collections
 where (?1 is null or collections.visibility in (
@@ -249,13 +259,23 @@ func (q *Queries) GetCollectionSearchBatch(ctx context.Context, arg GetCollectio
 	return items, nil
 }
 
-const getDeckById = `-- name: GetDeckById :one
+const getDeck = `-- name: GetDeck :one
 select id, collection_id, created_at, updated_at, name, description, visibility, latest_version_id from decks
-where id = ?1
+where (id = ?1 and (
+	?2 is null
+		or decks.visibility in (
+			select value from json_each(?2)
+		)
+))
 `
 
-func (q *Queries) GetDeckById(ctx context.Context, id uuid.UUID) (Deck, error) {
-	row := q.db.QueryRowContext(ctx, getDeckById, id)
+type GetDeckParams struct {
+	ID            uuid.UUID
+	VisibilitySet interface{}
+}
+
+func (q *Queries) GetDeck(ctx context.Context, arg GetDeckParams) (Deck, error) {
+	row := q.db.QueryRowContext(ctx, getDeck, arg.ID, arg.VisibilitySet)
 	var i Deck
 	err := row.Scan(
 		&i.ID,

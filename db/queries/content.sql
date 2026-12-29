@@ -1,6 +1,11 @@
--- name: GetDeckById :one
+-- name: GetDeck :one
 select * from decks
-where id = sqlc.arg(id);
+where (id = sqlc.arg(id) and (
+	sqlc.narg(visibility_set) is null
+		or decks.visibility in (
+			select value from json_each(sqlc.narg(visibility_set))
+		)
+));
 
 -- name: GetDecksBatch :many
 select
@@ -41,9 +46,14 @@ limit 1;
 delete from deck_versions
 where id = sqlc.arg(version_id) and deck_id = sqlc.arg(deck_id);
 
--- name: GetCollectionById :one
+-- name: GetCollection :one
 select * from collections
-where id = sqlc.arg(id);
+where (id = sqlc.arg(id) and (
+	sqlc.narg(visibility_set) is null
+		or collections.visibility in (
+			select value from json_each(sqlc.narg(visibility_set))
+		)
+));
 
 -- name: GetCollectionBatch :many
 select
