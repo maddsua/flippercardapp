@@ -1,57 +1,57 @@
-arg APP_VERSION="development"
-arg APP_BUILD_TS="unknown"
-arg APP_SOURCE_VCS
-arg APP_SOURCE_REPO
+ARG APP_VERSION="development"
+ARG APP_BUILD_TS="unknown"
+ARG APP_SOURCE_VCS
+ARG APP_SOURCE_REPO
 
 # build app frontend
 
-from node:22-alpine3.22 as app-builder
+FROM node:22-alpine3.22 as app-builder
 
-arg APP_VERSION
-arg APP_BUILD_TS
-arg APP_SOURCE_VCS
-arg APP_SOURCE_REPO
+ARG APP_VERSION
+ARG APP_BUILD_TS
+ARG APP_SOURCE_VCS
+ARG APP_SOURCE_REPO
 
-workdir /app
+WORKDIR /app
 
-copy ./app .
+COPY ./app .
 
-run npm i
+RUN npm i
 
-env VITE_APP_VERSION=${APP_VERSION}
-env VITE_APP_BUILD_TS=${APP_BUILD_TS}
-env VITE_APP_PLATFORM="docker-containerized"
+ENV VITE_APP_VERSION=${APP_VERSION}
+ENV VITE_APP_BUILD_TS=${APP_BUILD_TS}
+ENV VITE_APP_PLATFORM="docker-containerized"
 
-env VITE_APP_SOURCE_VCS=${APP_SOURCE_VCS}
-env VITE_APP_SOURCE_REPO=${APP_SOURCE_REPO}
+ENV VITE_APP_SOURCE_VCS=${APP_SOURCE_VCS}
+ENV VITE_APP_SOURCE_REPO=${APP_SOURCE_REPO}
 
-run npm run build
+RUN npm RUN build
 
 # build backend service
 
-from golang:1.26.3-alpine as svc-builder
+FROM golang:1.26.3-alpine as svc-builder
 
-arg APP_VERSION
-arg APP_BUILD_TS
+ARG APP_VERSION
+ARG APP_BUILD_TS
 
-workdir /app
+WORKDIR /app
 
-copy . .
+COPY . .
 
-copy --from=app-builder /app/dist /app/cmd/service/web/dist
+COPY --from=app-builder /app/dist /app/cmd/service/web/dist
 
-run apk add --no-cache make build-base libwebp-dev
+RUN apk add --no-cache make build-base libwebp-dev
 
-env CGO_ENABLED=1
+ENV CGO_ENABLED=1
 
-run go build -v -ldflags "-s -w -X main.Version=${APP_VERSION} -X main.BuildTS=${APP_BUILD_TS}" -o service ./cmd/service
+RUN go build -v -ldflags "-s -w -X main.Version=${APP_VERSION} -X main.BuildTS=${APP_BUILD_TS}" -o service ./cmd/service
 
-from alpine:3.23.4
+FROM alpine:3.23.4
 
-workdir /app
+WORKDIR /app
 
-copy --from=svc-builder /app/service /app
+COPY --from=svc-builder /app/service /app
 
-run apk add --no-cache ca-certificates libwebp
+RUN apk add --no-cache ca-certificates libwebp
 
-cmd  ["/app/service"]
+CMD  ["/app/service"]
