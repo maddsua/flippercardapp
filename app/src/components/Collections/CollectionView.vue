@@ -42,11 +42,9 @@ const state = reactive({
 	error: null as string | null,
 });
 
-const isTeamMember = computed(() => !!state.auth?.actor?.permissions.team_member);
-
-const backRef = computed(() => isTeamMember.value ? '/collections/all' : '/');
-
-const displayMtime = computed(() => isTeamMember.value ? fmtTimeString(state.data?.content_updated) : fmtDateString(state.data?.content_updated));
+const isContentEditor = computed(() => !!(state.auth?.actor?.permissions.admin || state.auth?.actor?.permissions.content_editing));
+const backRef = computed(() => isContentEditor.value ? '/collections/all' : '/');
+const displayMtime = computed(() => isContentEditor.value ? fmtTimeString(state.data?.content_updated) : fmtDateString(state.data?.content_updated));
 
 const toggleStar = async () => {
 
@@ -73,7 +71,7 @@ const openNewDeckEditor = () => {
 
 const openEntry = (id: string) => {
 
-	if (state.auth?.actor?.permissions.content_edit) {
+	if (isContentEditor.value) {
 		window.open(`/decks/editor/${id}`, '_blank');
 		return;
 	}
@@ -208,7 +206,7 @@ onMounted(async () => {
 
 			</template>
 
-			<template v-if="state.data && isTeamMember" v-slot:actions>
+			<template v-if="state.data && isContentEditor" v-slot:actions>
 				<GenericButton variant="thin" theme="green" @click="openNewDeckEditor">
 					+ Add deck
 				</GenericButton>

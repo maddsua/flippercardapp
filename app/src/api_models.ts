@@ -57,8 +57,9 @@ export interface AuthSession {
 };
 
 export interface UserPermissions {
-	team_member: boolean;
-	content_edit: boolean;
+	admin: boolean;
+	content_editing: boolean;
+	user_management: boolean;
 };
 
 export interface SignInParams {

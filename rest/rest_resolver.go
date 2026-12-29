@@ -101,7 +101,7 @@ func (rslv *resolver) ListCardDeckVersions(ctx context.Context, deckID uuid.UUID
 
 	if perms, err := auth.For(ctx).Permissions(); err != nil {
 		return nil, err
-	} else if err := perms.AsTeamMember(); err != nil {
+	} else if err := perms.WithDashboardAccess(); err != nil {
 		return nil, err
 	}
 
@@ -183,7 +183,7 @@ func (rslv *resolver) LoadCardDeckVersion(ctx context.Context, deckID uuid.UUID,
 
 	if perms, err := auth.For(ctx).Permissions(); err != nil {
 		return nil, err
-	} else if err := perms.AsTeamMember(); err != nil {
+	} else if err := perms.WithDashboardAccess(); err != nil {
 		return nil, err
 	}
 
@@ -833,7 +833,7 @@ func (rslv *resolver) ImageMetadata(ctx context.Context, mediaID string) (*model
 
 	if perms, err := auth.For(ctx).Permissions(); err != nil {
 		return nil, err
-	} else if err := perms.AsTeamMember(); err != nil {
+	} else if err := perms.WithDashboardAccess(); err != nil {
 		return nil, err
 	}
 
@@ -853,7 +853,7 @@ func (rslv *resolver) ImageBlob(ctx context.Context, mediaID string) (io.Reader,
 
 	if perms, err := auth.For(ctx).Permissions(); err != nil {
 		return nil, err
-	} else if err := perms.AsTeamMember(); err != nil {
+	} else if err := perms.WithDashboardAccess(); err != nil {
 		return nil, err
 	}
 

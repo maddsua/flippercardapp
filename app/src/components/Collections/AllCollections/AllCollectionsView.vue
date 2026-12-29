@@ -10,7 +10,7 @@ import ContentList from '@/components/Content/ContentList.vue';
 import ContentListEntry from '@/components/Content/ContentListEntry.vue';
 import { genericPageState, pageControls } from '@/dataloader';
 import { intl, useLanguage } from '@/intl';
-import { onMounted, reactive } from 'vue';
+import { computed, onMounted, reactive } from 'vue';
 import { useRouter } from 'vue-router';
 import InlineErrorMessage from '@/components/App/Messages/InlineErrorMessage.vue';
 import { useStorage } from '@/storage/storage';
@@ -30,6 +30,8 @@ const state = reactive({
 	page: genericPageState<Entry>(),
 	auth: null as  AuthState | null,
 });
+
+const isContentEditor = computed(() => !!(state.auth?.actor?.permissions.admin || state.auth?.actor?.permissions.content_editing));
 
 const { more: loadMore } = pageControls<Entry>(state.page, async (pagination: Pagination) => {
 
@@ -87,7 +89,7 @@ const openCollection = async (id: string) => {
 				Full content list
 			</template>
 
-			<template v-if="state.auth?.actor?.permissions.team_member" v-slot:actions>
+			<template v-if="isContentEditor" v-slot:actions>
 				<GenericButton variant="thin" theme="green" @click="openNewCollectionEditor">
 					+ Add collection
 				</GenericButton>

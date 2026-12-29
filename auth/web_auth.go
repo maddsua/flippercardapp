@@ -78,24 +78,26 @@ type ActorPermissions struct {
 	db_model.UserPermissions
 }
 
-func (perms *ActorPermissions) AsTeamMember() error {
-	if !perms.UserPermissions.TeamMember {
-		return &PermissionError{Permission: "TeamMember"}
+func (perms *ActorPermissions) WithDashboardAccess() error {
+
+	if perms.Admin || perms.ContentEditing || perms.UserManagement {
+		return nil
 	}
-	return nil
+
+	return &PermissionError{Permission: "DashboardAccess"}
 }
 
 func (perms *ActorPermissions) AsContentEditor() error {
 
-	if err := perms.AsTeamMember(); err != nil {
+	if err := perms.WithDashboardAccess(); err != nil {
 		return err
 	}
 
-	if !perms.ContentEdit {
-		return &PermissionError{Permission: "ContentEdit"}
+	if perms.Admin || perms.ContentEditing {
+		return nil
 	}
 
-	return nil
+	return &PermissionError{Permission: "ContentEdit"}
 }
 
 type AuthError struct {

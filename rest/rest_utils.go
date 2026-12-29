@@ -122,7 +122,7 @@ func ParseGenericJSON[T any](req *http.Request) (T, error) {
 
 func ResourceVisibilityFilter(ctx context.Context, idFilter uuid.UUIDs) db_model.ResourceVisibilities {
 
-	if perms, _ := auth.For(ctx).Permissions(); perms != nil && perms.AsTeamMember() == nil {
+	if perms, _ := auth.For(ctx).Permissions(); perms != nil && perms.WithDashboardAccess() == nil {
 		return db_model.ResourceVisibilities{}
 	}
 
@@ -144,7 +144,7 @@ func EnforceResourceVisibility(ctx context.Context, resourceVisibility db_model.
 
 	case db_model.ResourceVisibilityPrivate:
 
-		if perms, _ := auth.For(ctx).Permissions(); perms == nil || perms.AsTeamMember() != nil {
+		if perms, _ := auth.For(ctx).Permissions(); perms == nil || perms.WithDashboardAccess() != nil {
 			return &model.Error{Message: "Resource access denied", Code: http.StatusForbidden}
 		}
 

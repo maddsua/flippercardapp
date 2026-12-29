@@ -155,7 +155,7 @@ router.beforeResolve(async (to) => {
 	if (requiresDashboardSession && !authState?.actor) {
 		console.warn('ROUTER: Unauthorized. Redirecting to the login screen');
 		return '/dashboard/signin';
-	} else if (requiresEditorPermission && !authState?.actor?.permissions.content_edit) {
+	} else if (requiresEditorPermission && !(authState?.actor?.permissions.admin || authState?.actor?.permissions.content_editing)) {
 		console.warn('ROUTER: Content editor permission missing. Redirecting to the dashboard home');
 		return '/dashboard';
 	}

@@ -83,8 +83,7 @@ func createRootUserEntry(ctx context.Context, tx *TxWrapper, username string, ha
 		PasswordHash: hashedPassword,
 		Permissions: model.NullUserPermissions{
 			Permissions: model.UserPermissions{
-				TeamMember:  true,
-				ContentEdit: true,
+				Admin: true,
 			},
 			Valid: true,
 		},

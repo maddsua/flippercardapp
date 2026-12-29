@@ -7,8 +7,9 @@ import (
 )
 
 type UserPermissions struct {
-	TeamMember  bool `json:"team_member,omitempty"`
-	ContentEdit bool `json:"content_edit,omitempty"`
+	Admin          bool `json:"admin,omitempty"`
+	ContentEditing bool `json:"content_editing,omitempty"`
+	UserManagement bool `json:"user_management,omitempty"`
 }
 
 func (perms UserPermissions) Value() (driver.Value, error) {

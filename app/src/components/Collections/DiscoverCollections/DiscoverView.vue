@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive } from 'vue';
+import { computed, onMounted, reactive } from 'vue';
 import { intl, useLanguage } from '@/intl';
 import { useRouter } from 'vue-router';
 import { useStorage } from '@/storage/storage';
@@ -22,6 +22,8 @@ const state = reactive({
 	starred: new Set<string>(),
 	auth: null as  AuthState | null,
 });
+
+const isContentEditor = computed(() => !!(state.auth?.actor?.permissions.admin || state.auth?.actor?.permissions.content_editing));
 
 onMounted(async () => {
 	state.starred = new Set(await store.collections.starred.all().catch(() => []));
@@ -64,7 +66,7 @@ const openFullList = () => {
 			</template>
 
 			<template v-slot:actions>
-				<GenericButton v-if="state.auth?.actor?.permissions.team_member" variant="thin" theme="green" @click="openNewCollectionEditor">
+				<GenericButton v-if="isContentEditor" variant="thin" theme="green" @click="openNewCollectionEditor">
 					+ Add collection
 				</GenericButton>
 				<GenericButton variant="thin" @click="openFullList">
