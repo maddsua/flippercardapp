@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getAppInfo, type AppSource } from '@/app';
+import { fmtDateString } from '@/date';
 import { computed } from 'vue';
 
 const displayInfo = computed(() => {
@@ -8,7 +9,7 @@ const displayInfo = computed(() => {
 
 	return {
 		version: info.version || 'unknown',
-		buildTime: info.buildTime?.toISOString() || 'unknown time',
+		buildTime: info.buildTime ? fmtDateString(info.buildTime.toString()) : 'unknown time',
 		distribution: info.mode,
 		platform: info.platform || 'unknown platform',
 		sourceURL: formatRepoUrl(info.source),
