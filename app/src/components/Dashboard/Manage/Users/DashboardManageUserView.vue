@@ -277,7 +277,14 @@ const backHref = '/dashboard/manage/users';
 			<div class="settings-section">
 				<div class="label">Delete user record and data</div>
 
-				<InputRow v-if="state.deleteUser.activated">
+				<InlineErrorMessage v-if="state.deleteUser.error">
+					<template v-slot:title>
+						Failed to delete user
+					</template>
+					{{ state.deleteUser.error }}
+				</InlineErrorMessage>
+
+				<InputRow v-else-if="state.deleteUser.activated">
 
 					<GenericButton variant="thin" theme="red" :disabled="state.deleteUser.busy" :spinner="state.deleteUser.busy" @click="deleteUser">
 						Yes, delete user and their data →
