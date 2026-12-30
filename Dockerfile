@@ -16,7 +16,7 @@ WORKDIR /app
 
 COPY ./app .
 
-RUN npm i
+RUN npm ci
 
 ENV VITE_APP_VERSION=${APP_VERSION}
 ENV VITE_APP_BUILD_TS=${APP_BUILD_TS}
@@ -25,7 +25,7 @@ ENV VITE_APP_PLATFORM="docker-containerized"
 ENV VITE_APP_SOURCE_VCS=${APP_SOURCE_VCS}
 ENV VITE_APP_SOURCE_REPO=${APP_SOURCE_REPO}
 
-RUN npm RUN build
+RUN npm run build
 
 # build backend service
 
