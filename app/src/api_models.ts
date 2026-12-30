@@ -122,6 +122,7 @@ export interface CardDeckVersion extends CardDeckVersionMetaBase {
 export interface User {
 	id: string;
 	created: string;
+	username: string;
 	permissions: UserPermissions;
 	credentials?: UserCredentials;
 }
