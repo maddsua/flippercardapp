@@ -1097,20 +1097,20 @@ func (rslv *resolver) DeleteUser(ctx context.Context, userID uuid.UUID) error {
 		}
 	}
 
-	if actor.ID == userID {
-		if _, err := auth.TerminateWebSession(ctx); err != nil {
-			slog.Error("REST: Delete user: auth.TerminateWebSession",
-				slog.String("err", err.Error()),
-				slog.String("uid", actor.ID.String()))
-		}
-	}
-
 	if _, err := tx.DeleteUser(ctx, userID); err != nil {
 		return InternalError("sqlc.DeleteUser", err)
 	}
 
 	if err := tx.Commit(); err != nil {
 		return InternalError("sqlc.Commit", err)
+	}
+
+	if actor.ID == userID {
+		if _, err := auth.TerminateWebSession(ctx); err != nil {
+			slog.Error("REST: Delete user: auth.TerminateWebSession",
+				slog.String("err", err.Error()),
+				slog.String("uid", actor.ID.String()))
+		}
 	}
 
 	return nil
