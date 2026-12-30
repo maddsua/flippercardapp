@@ -122,6 +122,26 @@ podman run -it --rm -e PORT=80 -p 8080:80 ghcr.io/maddsua/flippercardapp:latest
 
 Then head to https://localhost:8080 to see the app in action.
 
+### Starting production containers
+
+Deploying a production-ready version isn't any more complicated, for that matter:
+
+```sh
+podman run \
+	--name flippercardapp \
+	--detach \
+	-e PORT=80 \
+	-e APP_DOMAIN=example.com \
+	-e LOG_FMT=json \
+	-e INIT_ROOT_USERNAME=username \
+	-e INIT_ROOT_PASSWORD=asuperstrongpassword \
+	-p 8080:80 \
+	-v flippercardapp_data:/app/data \
+	ghcr.io/maddsua/flippercardapp:latest
+```
+
+Just don't forget to change the root username and password, as well as the app's domain. It's also worth mentioning that you'd need a reverse proxy providing a TLS connection so that the app could be accessed over public networks.
+
 ---
 
 As you can see, it is indeed a nice handy app. Have fun with it!
