@@ -8,6 +8,34 @@ In other words, this app lets you create and share interactive flashcards whichâ
 
 As a user all you need is a link to a quiz, collection or just the app itself. After that you can freely click around and explore available content.
 
+### Screenshots:
+
+<table>
+	<tr>
+		<td>Quiz with 3 answer options</td>
+		<td>Picking a wrong answer</td>
+		<td>Card flips and shows the correct one</td>
+	</tr>
+	<tr>
+		<td><img src="docs/screenshots/screenshot_quiz_1.png" width="410" /></td>
+		<td><img src="docs/screenshots/screenshot_quiz_2.png" width="410" /></td>
+		<td><img src="docs/screenshots/screenshot_quiz_3.png" width="410" /></td>
+	</tr>
+ </table>
+
+<table>
+	<tr>
+		<td>Picking the right answer</td>
+		<td>Finishing a deck</td>
+		<td>Cards and collections can by found by topics and keywords</td>
+	</tr>
+	<tr>
+		<td><img src="docs/screenshots/screenshot_quiz_4.png" width="410" /></td>
+		<td><img src="docs/screenshots/screenshot_quiz_5.png" width="410" /></td>
+		<td><img src="docs/screenshots/screenshot_search_1.png" width="410" /></td>
+	</tr>
+</table>
+
 ## Editors perspective
 
 To become an editor you must either have root user's credentials or to be invided by someone with admin privileges.
