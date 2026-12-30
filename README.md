@@ -105,6 +105,23 @@ Configure container’s environment variable using the provided options:
 - `LOG_FMT`: Sets logging format. Set it to ‘json’ to get structural logging instead of simplified human-readable lines
 - `APP_DOMAIN`: Sets frontend domain name so that the backend knows how to generate preview links, etc.
 
+### Quick demo with docker/podman
+
+Having docker or podman installed on your system use this command to quickly spin up a demo app:
+
+**With docker**
+
+```sh
+docker run -it --rm -e PORT=80 -p 8080:80 ghcr.io/maddsua/flippercardapp:latest
+```
+
+**With podman**
+```sh
+podman run -it --rm -e PORT=80 -p 8080:80 ghcr.io/maddsua/flippercardapp:latest
+```
+
+Then head to https://localhost:8080 to see the app in action.
+
 ---
 
 As you can see, it is indeed a nice handy app. Have fun with it!
