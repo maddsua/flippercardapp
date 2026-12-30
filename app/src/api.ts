@@ -102,7 +102,7 @@ class CachedAuthState {
 	readonly state = reactive<AuthState>({});
 	private epoch: number = 0;
 
-	readonly ttl = 900_000; // 900s or 15m
+	readonly ttl = 60 * 1000; // refresh every minute
 
 	store = (val: AuthState | null) => {
 		this.state.actor = val?.actor || null;
