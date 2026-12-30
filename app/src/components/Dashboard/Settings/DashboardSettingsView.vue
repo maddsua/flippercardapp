@@ -58,7 +58,7 @@ onMounted(() => {
 const showAdministrativeSection = computed(() => state.userPermissions?.admin || state.userPermissions?.user_management);
 
 const openUserManagement = () => {
-	router.push('/dashbaord/manage/users');
+	router.push('/dashboard/manage/users');
 };
 
 </script>

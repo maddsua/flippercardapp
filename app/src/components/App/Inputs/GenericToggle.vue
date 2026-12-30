@@ -4,6 +4,7 @@ const props = defineProps<{
 	required?: boolean;
 	disabled?: boolean;
 	label?: string;
+	variant?: 'small';
 }>();
 
 const model = defineModel<boolean>();
@@ -11,7 +12,7 @@ const model = defineModel<boolean>();
 </script>
 
 <template>
-	<div class="toggle-label" :class="{ disabled }" @click="model = !model">
+	<div class="toggle-label" :class="{ disabled, [`${props.variant}`]: !!props.variant }" @click="model = !model">
 
 		<div class="toggle" :class="{ active: model }"></div>
 
@@ -77,6 +78,26 @@ const model = defineModel<boolean>();
 		opacity: 0.8;
 		filter: saturate(0);
 		pointer-events: none;
+	}
+
+	&.small {
+		gap: 0.5rem;
+
+		.toggle {
+			width: 2.1375rem;
+			height: 1.3125rem;
+			border-radius: 0.65625rem;
+			padding: 0.1875rem;
+
+			&::after {
+				width: 0.975rem;
+				height: 0.975rem;
+			}
+
+			&.active::after {
+				transform: translateX(0.7875rem);
+			}
+		}
 	}
 }
 
