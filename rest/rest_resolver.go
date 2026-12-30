@@ -952,6 +952,7 @@ func (rslv *resolver) CreateUser(ctx context.Context, params model.UserPatch) (*
 
 	var user model.User
 	user.FromRow(entry)
+	user.Credentials = &model.UserCredentials{Username: entry.Name, Password: password}
 
 	return &user, nil
 }
