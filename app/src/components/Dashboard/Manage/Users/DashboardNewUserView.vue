@@ -59,6 +59,8 @@ const createUser = async () => {
 const backHref = '/dashboard/manage/users';
 const exitView = () => router.push(backHref);
 
+const validateUsername = (value: string | null) => value ? /^([a-z0-9]+[\-\_]?)+$/.test(value) : true;
+
 </script>
 
 <template>
@@ -93,7 +95,7 @@ const exitView = () => router.push(backHref);
 							Login username
 						</template>
 
-						<GenericInput placeholder="exampleuser" v-model="state.inputs.username" />
+						<GenericInput placeholder="exampleuser" v-model="state.inputs.username" :validate="validateUsername" />
 
 					</InputLabel>
 

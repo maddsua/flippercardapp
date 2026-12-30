@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 
 const props = defineProps<{
 	type?: 'text' | 'password';
@@ -6,17 +8,20 @@ const props = defineProps<{
 	variant?: 'normal' | 'borderless';
 	multiline?: boolean;
 	disabled?: boolean;
+	validate?: (value: string | null) => boolean;
 }>();
 
 const model = defineModel<string | null>({
 	get: (val) => val || '',
 });
 
+const invalid = computed(() => props.validate ? !props.validate(model.value || null) : false);
+
 </script>
 
 <template>
-	<textarea v-if="multiline" :class="{ [`variant-${variant}`]: !!variant }" :placeholder="placeholder" v-model="model" :disabled="disabled"></textarea>
-	<input v-else :type="type || 'text'" :class="{ [`variant-${variant}`]: !!variant }" :placeholder="placeholder" v-model="model" :disabled="disabled" />
+	<textarea v-if="multiline" :class="{ [`variant-${variant}`]: !!variant, invalid }" :placeholder="placeholder" v-model="model" :disabled="disabled"></textarea>
+	<input v-else :type="type || 'text'" :class="{ [`variant-${variant}`]: !!variant, invalid }" :placeholder="placeholder" v-model="model" :disabled="disabled" />
 </template>
 
 <style lang="scss" scoped>
@@ -45,6 +50,10 @@ const model = defineModel<string | null>({
 
 		&:active {
 			border-color: var(--app-theme-deep-lavender);
+		}
+
+		&.invalid {
+			border-color: var(--app-theme-bishop);
 		}
 
 		&::placeholder {

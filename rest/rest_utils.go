@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -162,4 +163,19 @@ func UnwrapSearchIndex(index map[uuid.UUID]int, page PagePointers) []uuid.UUID {
 	}
 
 	return result
+}
+
+func UsernameValid(username string) error {
+
+	if len(username) < 4 {
+		return fmt.Errorf("EWWW THAT'S ALL YOU GOT?")
+	} else if len(username) > 64 {
+		return fmt.Errorf("GODDAMN WHY IS IT SO LONG???")
+	}
+
+	if expr := regexp.MustCompile(`(?im)^([a-z0-9]+[\-\_]?)+$`); !expr.MatchString(username) {
+		return fmt.Errorf("must only contain latin letters, numbers, underscores or dashes")
+	}
+
+	return nil
 }
