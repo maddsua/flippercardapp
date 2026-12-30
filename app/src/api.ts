@@ -99,14 +99,14 @@ const serializeArrayQueryParams = (target: URLSearchParams, name: string, value:
 
 class CachedAuthState {
 
-	readonly value = reactive<AuthState>({});
+	readonly state = reactive<AuthState>({});
 	private epoch: number = 0;
 
 	readonly ttl = 900_000; // 900s or 15m
 
 	store = (val: AuthState | null) => {
-		this.value.actor = val?.actor || null;
-		this.value.session = val?.session || null;
+		this.state.actor = val?.actor || null;
+		this.state.session = val?.session || null;
 		this.epoch = new Date().getTime();
 	};
 
@@ -257,7 +257,7 @@ export class ApiClient {
 		whoami: async (opts?: { cached?: boolean }): Promise<Result<AuthState>> => {
 
 			if (opts?.cached && this.authCache.valid()) {
-				return { data: this.authCache.value, error: null };
+				return { data: this.authCache.state, error: null };
 			}
 
 			const result = await this.execJSON<AuthState>('GET', '/auth/whoami');

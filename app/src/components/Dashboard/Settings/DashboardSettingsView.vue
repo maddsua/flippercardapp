@@ -25,7 +25,7 @@ const state = reactive({
 	showNavigation: store.preferences.playMode.showNavigation.load(),
 	disableCardRotation: store.preferences.playMode.disableCardRotation.load(),
 	shareLinksOnly: store.preferences.sharing.linkOnly.load(),
-	userPermissions: client.authCache.value.actor?.permissions || null,
+	userPermissions: client.authCache.state.actor?.permissions || null,
 });
 
 const languageOptions = appLanguages.map(item => ({ value: item.code, label: item.lang }));
@@ -51,7 +51,7 @@ onMounted(() => {
 	watch(() => state.disableCardRotation, value => store.preferences.playMode.disableCardRotation.store(value));
 	watch(() => state.shareLinksOnly, value => store.preferences.sharing.linkOnly.store(value));
 
-	watch(() => client.authCache.value.actor, value => state.userPermissions = value?.permissions || null);
+	watch(() => client.authCache.state.actor, value => state.userPermissions = value?.permissions || null);
 
 });
 
