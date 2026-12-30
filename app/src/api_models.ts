@@ -57,9 +57,9 @@ export interface AuthSession {
 };
 
 export interface UserPermissions {
-	admin: boolean;
-	content_editing: boolean;
-	user_management: boolean;
+	admin?: boolean;
+	content_editing?: boolean;
+	user_management?: boolean;
 };
 
 export interface SignInParams {
@@ -127,12 +127,6 @@ export interface User {
 	credentials?: UserCredentials;
 }
 
-export interface UserPermissions {
-	admin: boolean;
-	content_editing: boolean;
-	user_management: boolean;
-};
-
 export interface UserCredentials {
 	username: string;
 	password: string;
@@ -140,7 +134,7 @@ export interface UserCredentials {
 
 export interface UserPatch {
 	credentials: UserCredentials
-	permissions: Partial<UserPermissions>;
+	permissions: UserPermissions;
 };
 
 export interface UserPermissionsPatch {
