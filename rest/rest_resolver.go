@@ -1092,7 +1092,7 @@ func (rslv *resolver) DeleteUser(ctx context.Context, userID uuid.UUID) error {
 		return InternalError("sqlc.GetUserPermissions", err)
 	} else if otherPerms.Permissions.Admin && !actor.Permissions.Admin {
 		return &model.Error{
-			Message: "Cannot override delete an admin user",
+			Message: "Cannot delete an admin user",
 			Code:    http.StatusForbidden,
 		}
 	}
