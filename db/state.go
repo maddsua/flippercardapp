@@ -67,7 +67,7 @@ func createOrResetRootUser(ctx context.Context, tx *TxWrapper, params *RootUserI
 			return createRootUserEntry(ctx, tx, params.Username, hashedPassword, displayPassword)
 		}
 		return fmt.Errorf("sqlc.GetUserByName: %v", err)
-	} else if params.PasswordReset && params.Password != "" {
+	} else if params.PasswordReset {
 		return resetRootUserPassword(ctx, tx, user.ID, hashedPassword, displayPassword)
 	} else if !user.Permissions.Permissions.Admin {
 		return resetRootUserPermissions(ctx, tx, user.ID)
