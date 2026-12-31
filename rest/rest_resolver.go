@@ -1024,16 +1024,6 @@ func (rslv *resolver) ResetUserPassword(ctx context.Context, userID uuid.UUID, p
 		return nil, err
 	}
 
-	password := params.Password
-	if password == "" {
-		password = utils.NewRandomBcryptPassword(64)
-	}
-
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return nil, InternalError("bcrypt.GenerateFromPassword", err)
-	}
-
 	tx, err := rslv.db.BeginTx(ctx)
 	if err != nil {
 		return nil, InternalError("sqlc.BeginTx", err)
@@ -1049,6 +1039,16 @@ func (rslv *resolver) ResetUserPassword(ctx context.Context, userID uuid.UUID, p
 			Message: "Cannot reset password of an admin user",
 			Code:    http.StatusForbidden,
 		}
+	}
+
+	password := params.Password
+	if password == "" {
+		password = utils.NewRandomBcryptPassword(64)
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, InternalError("bcrypt.GenerateFromPassword", err)
 	}
 
 	entry, err := tx.SetUserPassword(ctx, db_gen.SetUserPasswordParams{
