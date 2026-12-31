@@ -62,15 +62,23 @@ func createOrResetRootUser(ctx context.Context, tx *TxWrapper, params *RootUserI
 		return fmt.Errorf("bcrypt.GenerateFromPassword: %v", err)
 	}
 
-	if user, err := tx.GetUserByName(ctx, params.Username); err != nil {
-		if IsNull(err) {
-			return createRootUserEntry(ctx, tx, params.Username, hashedPassword, displayPassword)
-		}
+	user, err := tx.GetUserByName(ctx, params.Username)
+	if IsNull(err) {
+		return createRootUserEntry(ctx, tx, params.Username, hashedPassword, displayPassword)
+	} else if err != nil {
 		return fmt.Errorf("sqlc.GetUserByName: %v", err)
-	} else if params.PasswordReset {
-		return resetRootUserPassword(ctx, tx, user.ID, hashedPassword, displayPassword)
-	} else if !user.Permissions.Permissions.Admin {
-		return resetRootUserPermissions(ctx, tx, user.ID)
+	}
+
+	if params.PasswordReset {
+		if err := resetRootUserPassword(ctx, tx, user.ID, hashedPassword, displayPassword); err != nil {
+			return err
+		}
+	}
+
+	if !user.Permissions.Permissions.Admin {
+		if err := resetRootUserPermissions(ctx, tx, user.ID); err != nil {
+			return err
+		}
 	}
 
 	return nil
